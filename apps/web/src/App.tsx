@@ -29,7 +29,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <FirebaseAppProvider>
         <ToastProvider>
-          <BrowserRouter>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <div className="min-h-screen flex flex-col bg-neutral-25 text-neutral-900">
               <ThemeToggle />
               <Navigation />

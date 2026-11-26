@@ -115,4 +115,3 @@ export interface FirebaseRules {
   };
 }
 
-export * from './telemetry';

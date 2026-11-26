@@ -9,4 +9,4 @@ idf_component_register(SRCS
     "esp_nvs/include"
     "esp_sleep/include"
     "esp_wifi/include"
-    REQUIRES nvs_flash esp_wifi esp_timer esp_http_client esp_netif)
+    REQUIRES nvs_flash esp_wifi esp_timer esp_http_client esp_netif mbedtls)

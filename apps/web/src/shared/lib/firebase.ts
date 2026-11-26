@@ -5,10 +5,10 @@ import { useEffect, useState, createContext, useContext, ReactNode, createElemen
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'solar-mon-prod.firebase.com',
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || 'https://solar-mon-prod-default-rtdb.firebaseio.com',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'solar-mon-prod',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'solar-mon-prod.appspot.com',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'portafolio-mb-dev.firebaseapp.com',
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || 'https://portafolio-mb-dev-default-rtdb.firebaseio.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'portafolio-mb-dev',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'portafolio-mb-dev.appspot.com',
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '123456789',
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:123456789:web:abcdef'
 };
@@ -29,8 +29,15 @@ export function FirebaseAppProvider({ children }: { children: ReactNode }) {
         setUser(userCredential.user);
         setIsReady(true);
       })
-      .catch((error) => {
-        console.error('Firebase auth error:', error);
+      .catch((error: any) => {
+        if (error?.code === 'auth/configuration-not-found') {
+          console.warn(
+            'Firebase Auth: El proveedor "Anónimo" (Anonymous) no está habilitado en Firebase Console.\n' +
+            'Para habilitarlo: Firebase Console > Compilación (Build) > Authentication > Sign-in method > Anónimo (Habilitar).'
+          );
+        } else {
+          console.error('Firebase auth error:', error);
+        }
         setIsReady(true);
       });
   }, []);

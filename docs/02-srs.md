@@ -1,6 +1,6 @@
 # Software Requirements Specification (SRS) / Especificación de Requisitos de Software
 
-**Estado:** plantilla — adaptar a cada proyecto.
+**Estado:** Borrador.
 
 ---
 

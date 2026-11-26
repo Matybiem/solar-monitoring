@@ -73,6 +73,7 @@ Elimina ambigüedad: **todos** (dev, PO, QA, stakeholders) usan las mismas defin
 | Término | Definición | Contexto | Sinónimos / No usar | Relacionado |
 |---------|------------|----------|---------------------|-------------|
 | **Feature Flag** | Toggle runtime para habilitar/deshabilitar funcionalidad sin deploy | Release | `Feature Toggle`, `Kill Switch` | `LaunchDarkly`, `Unleash` |
+| **Future Flag / Future Flag Warning** | Mecanismo de librerías modernas (ej: React Router v6→v7) para adoptar anticipada y gradualmente cambios mayores (breaking changes) mediante configuración explícita (`future={{ flag: true }}`), evitando advertencias de deprecación antes del upgrade | Frontend / Routing | `Deprecation Warning`, `Migration Flag` | `React Router`, `15-ui-ux-design-system.md` |
 | **Fluent Design** | Sistema de diseño Microsoft: luz, profundidad, movimiento, material, escala | UI / UX | `Microsoft 365 style`, `Fluent` | `Design Tokens`, `Grid 12-col` |
 | **Firebase Realtime DB** | Base de datos NoSQL en tiempo real de Google (WebSocket nativo) | Cloud / DB | `Firebase`, `RTDB` | `Realtime Listener`, `Reglas Seguridad` |
 | **Firmware** | Software embebido en ESP32-C3; se actualiza vía Serial/UART (MVP) o OTA (v2) | Firmware | `Embedded SW`, `Binary` | `ESP-IDF`, `OTA`, `Deep Sleep` |

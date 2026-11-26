@@ -58,7 +58,7 @@ Define la **estructura de datos persistente**: entidades, atributos, relaciones,
 #### `config` (sub-objeto)
 ```json
 {
-  "measurement_interval_sec": 30,
+  "measurement_interval_sec": 5,
   "deep_sleep_duration_sec": 300,
   "solar_sensor_addr": "0x40",
   "battery_sensor_addr": "0x41",

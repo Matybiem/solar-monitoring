@@ -1,6 +1,6 @@
 # Project Charter / Acta del Proyecto
 
-**Estado:** borrador — reemplazar con valores del proyecto real.
+**Estado:** borrador.
 
 ---
 
@@ -16,8 +16,8 @@ Este documento autoriza formalmente el proyecto y define su alcance de alto nive
 |-------|-------|
 | **Nombre del proyecto** | Solar Monitoring |
 | **Código / ID** | SOLAR-MON-2024 |
-| **Fecha de inicio** | 2024-11-20 |
-| **Fecha estimada de fin (MVP)** | 2025-03-31 |
+| **Fecha de inicio** | 2026-11-20 |
+| **Fecha estimada de fin (MVP)** | 2027-03-31 |
 | **Patrocinador / Sponsor** | Matías Biem (Desarrollador / Portfolio Owner) |
 | **Project Manager / Tech Lead** | Matías Biem |
 
@@ -31,10 +31,10 @@ Monitorear una instalación solar fotovoltaica pequeña (panel solar + batería 
 ### 2.2 Objetivos SMART
 | # | Objetivo | Métrica de éxito | Fecha objetivo |
 |---|----------|------------------|----------------|
-| 1 | MVP funcional: telemetría solar + batería en dashboard | Datos recibidos y visualizados < 30s latencia | 2025-03-31 |
-| 2 | Operación autónoma 24/7 con energía solar | Uptime > 95% en condiciones normales | 2025-03-31 |
-| 3 | Portfolio demostrable | Demo accesible públicamente, código documentado | 2025-03-31 |
-| 4 | Arquitectura modular documentada | ADRs registrados, componentes desacoplados | 2025-02-28 |
+| 1 | MVP funcional: telemetría solar + batería en dashboard | Datos recibidos y visualizados < 30s latencia | 2027-03-31 |
+| 2 | Operación autónoma 24/7 con energía solar | Uptime > 95% en condiciones normales | 2027-03-31 |
+| 3 | Portfolio demostrable | Demo accesible públicamente, código documentado | 2027-03-31 |
+| 4 | Arquitectura modular documentada | ADRs registrados, componentes desacoplados | 2027-02-28 |
 
 ---
 
@@ -88,7 +88,7 @@ Monitorear una instalación solar fotovoltaica pequeña (panel solar + batería 
 
 ### 5.2 Restricciones de negocio
 - **Presupuesto:** Proyecto personal / portfolio (costo mínimo)
-- **Fecha dura:** MVP demostrable Q1 2025
+- **Fecha dura:** MVP demostrable Q1 2027
 - **Portafolio:** Código público, documentación completa, demo accesible
 
 ### 5.3 Supuestos
@@ -136,4 +136,4 @@ Monitorear una instalación solar fotovoltaica pequeña (panel solar + batería 
 
 | Versión | Fecha | Autor | Descripción |
 |---------|-------|-------|-------------|
-| 0.1 | 2024-11-20 | Matías Biem | Creación inicial desde plantilla con datos del proyecto Solar Monitoring |
+| 0.1 | 2026-11-20 | Matías Biem | Creación inicial desde plantilla con datos del proyecto Solar Monitoring |

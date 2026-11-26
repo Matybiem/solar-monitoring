@@ -4,11 +4,11 @@
 #include "esp_log.h"
 #include <stdbool.h>
 #include "cJSON.h"
+#include "gpio_led.h"
 
 static const char *TAG = "COMMUNICATION";
 
 static char firebase_url[256];
-static bool wifi_connected = false;
 
 esp_err_t communication_init(const system_config_t *config)
 {
@@ -28,6 +28,9 @@ esp_err_t communication_init(const system_config_t *config)
         return ret;
     }
 
+    led_connected();
+    ESP_LOGI(TAG, "Wi-Fi connected, LED on solid");
+
     // Initialize HTTP client
     ret = fw_http_init();
     if (ret != ESP_OK) {
@@ -37,7 +40,7 @@ esp_err_t communication_init(const system_config_t *config)
 
     // Build Firebase URL
     snprintf(firebase_url, sizeof(firebase_url),
-             "https://solar-mon-prod-default-rtdb.firebaseio.com/telemetry");
+             "https://portafolio-mb-dev-default-rtdb.firebaseio.com/telemetry");
 
     ESP_LOGI(TAG, "Communication module initialized");
     return ESP_OK;
@@ -45,7 +48,7 @@ esp_err_t communication_init(const system_config_t *config)
 
 esp_err_t communication_send_telemetry(const telemetry_packet_t *packet)
 {
-    if (!wifi_connected) {
+    if (!fw_wifi_is_connected()) {
         ESP_LOGW(TAG, "Wi-Fi not connected, buffering telemetry locally");
         return ESP_ERR_INVALID_STATE;
     }
@@ -94,5 +97,6 @@ esp_err_t communication_send_telemetry(const telemetry_packet_t *packet)
     }
 
     ESP_LOGI(TAG, "Telemetry sent successfully");
+    led_data_sent();
     return ESP_OK;
 }

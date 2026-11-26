@@ -1,38 +1,70 @@
 import { PageHeader, StatCard } from '@/shared/components/layout';
+import { useTelemetry } from '@/shared/lib';
 import { Wifi, Battery, Cloud, Monitor, AlertCircle } from 'lucide-react';
 
 export function DashboardPage() {
+  const { telemetry, loading, error, isOnline } = useTelemetry();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <span className="text-neutral-600">Cargando datos de telemetría...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <span className="text-rose-600">Error al cargar telemetría: {error}</span>
+      </div>
+    );
+  }
+
+  if (!telemetry) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <span className="text-neutral-600">Sin datos de telemetría disponibles</span>
+      </div>
+    );
+  }
+
+  const soc = telemetry.battery_soc_est ?? 0;
+  const solarPower = telemetry.solar_power ?? 0;
+  const rssi = telemetry.rssi ?? -100;
+  const lastUpdate = new Date(telemetry.timestamp * 1000).toLocaleTimeString();
+
   return (
     <div>
       <PageHeader title="Dashboard" subtitle="Monitoreo en tiempo real de tu instalación solar" />
-      
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard
           title="Generación Solar"
-          value="0.0"
+          value={solarPower.toFixed(1)}
           unit="kW"
-          trend="+12% vs ayer"
-          status="good"
+          trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
+          status={solarPower > 0 ? 'good' : 'neutral'}
         />
         <StatCard
           title="Batería"
-          value="0"
+          value={soc}
           unit="%"
           trend="Estable"
-          status="good"
+          status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
         />
         <StatCard
           title="Dispositivo"
-          value="Online"
-          trend="Último: hace 30s"
-          status="good"
+          value={isOnline ? 'Online' : 'Offline'}
+          trend={"Último: " + lastUpdate}
+          status={isOnline ? 'good' : 'warning'}
         />
         <StatCard
           title="Señal Wi-Fi"
-          value="-67"
+          value={isOnline ? rssi.toString() : '0'}
           unit="dBm"
-          trend="Buena"
-          status="good"
+          trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
+          status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
         />
       </div>
 
@@ -59,14 +91,16 @@ export function DashboardPage() {
                   <Wifi className="w-4 h-4 text-blue-500" />
                   <span>Wi-Fi</span>
                 </div>
-                <span className="text-xs font-semibold bg-emerald-100 text-emerald-700 px-2 py-1 rounded">Conectado</span>
+                <span className={`text-xs font-semibold px-2 py-1 rounded ${isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                  {isOnline ? 'Conectado' : 'Desconectado'}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Battery className="w-4 h-4 text-green-500" />
                   <span>Batería</span>
                 </div>
-                <span className="text-xs font-semibold text-neutral-600">0%</span>
+                <span className="text-xs font-semibold text-neutral-600">{soc}%</span>
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
