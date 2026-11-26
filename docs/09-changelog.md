@@ -49,7 +49,8 @@ Historial cronológico de cambios notables para **usuarios y desarrolladores**. 
 - 
 
 ### Fixed
-- 
+- Firmware: timestamp de telemetría ahora usa `time(NULL)` (Unix epoch vía SNTP) en vez de milisegundos-since-boot; el dashboard ya no muestra "Offline"/"Invalid Date".
+- Dashboard: `useTelemetry` ahora aplana la estructura anidada de Firebase (`telemetry/<epoch>/<push-id>/fields`) y calcula `isOnline` desde la frescura del timestamp con timeout de 60 s.
 
 ### Security
 - 
