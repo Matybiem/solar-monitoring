@@ -229,7 +229,7 @@ Content-Type: application/json
 ```
 
 **Parámetros configurables (NVS):**
-- `measurement_interval_sec`: 30 (fijo MVP, configurable v2)
+- `measurement_interval_sec`: 5 (fijo modo pruebas, configurable)
 - `deep_sleep_duration_sec`: 300 (5 min), ajustable 60–3600
 - `battery_voltage_critical`: 3.0V → hibernation mode
 - `battery_voltage_low`: 3.2V → light sleep + intervalo extendido
@@ -388,6 +388,19 @@ typedef struct {
 - [ ] `partitions.csv` validado (tamaños, offsets)
 - [ ] Release notes + changelog + migration guide (si breaking)
 - [ ] Rollback plan documentado (reflash factory via UART)
+
+---
+
+## 12. Regla operativa: monitoreo de build/flash
+
+Al compilar y flashear (`idf.py build flash`) en este entorno, la build puede tardar ~10-15 minutos. **No se debe esperar un tiempo fijo ni matar el proceso prematuramente.** La regla es medir el **avance** del progreso de Ninja:
+
+1. Leer el estado actual, p. ej. `[649/909]`.
+2. Tras un intervalo, leer de nuevo.
+3. **Si el número `[n/total]` cambió** (p. ej. `[649/909]` → `[659/909]`), hubo avance: **seguir esperando**.
+4. Solo se considera colgado si el contador **no cambia** entre lecturas repetidas; únicamente entonces revisar el log para errores.
+
+Esta comparación de avance es preferible a esperar un tiempo fijo: es más eficiente y evita abortar builds que siguen progresando.
 
 ---
 
