@@ -406,85 +406,124 @@ Esta comparación de avance es preferible a esperar un tiempo fijo: es más efic
 
 ## 13. Conexión Física — Esquemático de Cableado (Hardware Wiring)
 
-Esta sección define la unión física de los componentes: ESP32-C3 Super Mini, sensor INA219, batería 2S (2× 18650 en serie) y módulo boost power bank.
+Esta sección define la unión física de los componentes: 2× ESP32-C3 Super Mini, 2× INA219, batería 2S (2× 18650 en serie), panel solar y módulo boost power bank.
 
-### 13.1 Diagrama de conexiones detallado (Wiring Diagram)
+> **Arquitectura disponible:** con 2 ESP32-C3 y 2 INA219 hay dos opciones válidas. La **Opción A** (centralizada) es la del firmware MVP actual: un solo ESP32 lee ambos INA219 por I2C (direcciones 0x40 y 0x41). La **Opción B** (distribuida) asigna un ESP32 + un INA219 por nodo, cada uno publicando a Firebase independientemente. Ver §13.5.
+
+### 13.1 Diagrama de conexiones detallado (Wiring Diagram — Opción A)
 
 ```mermaid
 flowchart LR
-    subgraph BATT["🔋 Batería 2S (2× 18650 en serie)"]
+    subgraph SOLAR["🌞 Panel Solar"]
+        SOL_PLUS[Panel + ≈ 5–18V]
+        SOL_NEG[Panel − 0V]
+    end
+
+    subgraph CC["🔌 Controlador de Carga TP4056 / CN3791"]
+        CC_IN[Entrada Solar]
+        CC_BAT[Salida Batería]
+        CC_LOAD[Salida Carga]
+    end
+
+    subgraph BATT["🔋 Batería 2S (2× 18650 serie)"]
         BATT_POS[BAT+ ≈ 7.4–8.4V]
         BATT_NEG[BAT− 0V]
     end
 
-    subgraph INA["📊 INA219 (Medición Batería)"]
-        INA_VCC[VCC → 3.3V]
-        INA_GND[GND → GND común]
-        INA_SDA[SDA → GPIO4]
-        INA_SCL[SCL → GPIO5]
-        INA_VINP[VIN+ ← BAT+]
-        INA_VINM[VIN− → Boost BAT+]
+    subgraph INA1["📊 INA219 #1 (Solar) addr 0x40"]
+        INA1_VCC[VCC → 3.3V]
+        INA1_GND[GND → GND común]
+        INA1_SDA[SDA → GPIO4]
+        INA1_SCL[SCL → GPIO5]
+        INA1_VINP[VIN+ ← Panel +]
+        INA1_VINM[VIN− → CC IN]
+    end
+
+    subgraph INA2["📊 INA219 #2 (Batería) addr 0x41"]
+        INA2_VCC[VCC → 3.3V]
+        INA2_GND[GND → GND común]
+        INA2_SDA[SDA → GPIO4]
+        INA2_SCL[SCL → GPIO5]
+        INA2_VINP[VIN+ ← BAT+]
+        INA2_VINM[VIN− → Boost BAT+]
     end
 
     subgraph BOOST["⚡ Módulo Boost / Power Bank"]
-        BOOST_INP[BAT+ ← INA_VINM]
+        BOOST_INP[BAT+ ← INA2_VINM]
         BOOST_INN[BAT− ← BATT_NEG]
         BOOST_USB1[USB Out 1 5V]
         BOOST_USB2[USB Out 2 5V]
         BOOST_USBIN[USB In Carga 5V]
     end
 
-    subgraph ESP["💡 ESP32-C3 SuperMini"]
-        ESP_3V3[3.3V → INA_VCC]
-        ESP_GND[GND → INA_GND / BATT_NEG / BOOST_INN]
-        ESP_SDA[GPIO4 → INA_SDA]
-        ESP_SCL[GPIO5 → INA_SCL]
-        ESP_LED[GPIO8 → LED onboard]
+    subgraph ESP1["💡 ESP32-C3 #1 (Monitoreo)"]
+        ESP1_3V3[3.3V → INA_VCC ×2]
+        ESP1_GND[GND → GND común]
+        ESP1_SDA[GPIO4 → SDA ×2]
+        ESP1_SCL[GPIO5 → SCL ×2]
+        ESP1_LED[GPIO8 → LED onboard]
     end
 
-    BATT_POS --> INA_VINP
-    BATT_NEG --> ESP_GND
+    SOL_PLUS --> INA1_VINP
+    SOL_NEG --> CC_IN
+    INA1_VINM --> CC_IN
+    CC_BAT --> BATT_POS
+    BATT_POS --> INA2_VINP
+    INA2_VINM --> BOOST_INP
+    BATT_NEG --> ESP1_GND
     BATT_NEG --> BOOST_INN
-    INA_VINM --> BOOST_INP
-    ESP_3V3 --> INA_VCC
-    ESP_GND --> INA_GND
-    ESP_SDA --> INA_SDA
-    ESP_SCL --> INA_SCL
+    ESP1_3V3 --> INA1_VCC
+    ESP1_3V3 --> INA2_VCC
+    ESP1_GND --> INA1_GND
+    ESP1_GND --> INA2_GND
+    ESP1_SDA --> INA1_SDA
+    ESP1_SDA --> INA2_SDA
+    ESP1_SCL --> INA1_SCL
+    ESP1_SCL --> INA2_SCL
 
+    style SOLAR fill:#fff9c4
+    style CC fill:#e8f5e9
     style BATT fill:#e1f5e1
-    style INA fill:#e3f2fd
+    style INA1 fill:#e3f2fd
+    style INA2 fill:#e3f2fd
     style BOOST fill:#fff3e0
-    style ESP fill:#f3e5f5
+    style ESP1 fill:#f3e5f5
 ```
 
-### 13.2 Tabla de conexiones (Connection Table)
+### 13.2 Tabla de conexiones (Connection Table — Opción A)
 
-| Origen | Pin / Terminal | Destino | Pin / Terminal | Nota |
-|--------|----------------|---------|----------------|------|
-| Batería 2S (+) | BAT+ | INA219 | VIN+ | Lado positivo de medida (high-side) |
-| INA219 | VIN− | Boost | BAT+ | Entre batería y boost (lado carga) |
-| Batería 2S (−) | BAT− | ESP32-C3 | GND | Masa común del sistema |
-| Batería 2S (−) | BAT− | Boost | BAT− | Masa común del sistema |
-| Batería 2S (−) | BAT− | INA219 | GND | Referencia de masa del sensor |
-| ESP32-C3 | 3.3V | INA219 | VCC | Alimentación del INA219 |
-| ESP32-C3 | GPIO4 | INA219 | SDA | I2C datos |
-| ESP32-C3 | GPIO5 | INA219 | SCL | I2C reloj |
-| ESP32-C3 | GPIO8 | LED onboard | — | Activo LOW (reservado, no usar para I2C) |
+| # | Origen | Pin / Terminal | Destino | Pin / Terminal | Nota |
+|---|--------|----------------|---------|----------------|------|
+| 1 | Panel Solar (+) | SOL+ | INA219 #1 | VIN+ | Lado positivo de medida solar (high-side) |
+| 2 | INA219 #1 | VIN− | Charge Controller | IN solar | Entrada solar del TP4056/CN3791 |
+| 3 | Panel Solar (−) | SOL− | Charge Controller | GND in | Masa común solar |
+| 4 | Charge Controller | BAT+ | Batería 2S | BAT+ | Salida de carga |
+| 5 | Batería 2S (+) | BAT+ | INA219 #2 | VIN+ | Lado positivo de medida batería |
+| 6 | INA219 #2 | VIN− | Boost | BAT+ | Entrada del boost (lado carga) |
+| 7 | Batería 2S (−) | BAT− | ESP32-C3 | GND | Masa común del sistema |
+| 8 | Batería 2S (−) | BAT− | Boost | BAT− | Masa común del sistema |
+| 9 | Batería 2S (−) | BAT− | INA219 ×2 | GND | Referencia de masa de sensores |
+| 10 | ESP32-C3 | 3.3V | INA219 ×2 | VCC | Alimentación sensores |
+| 11 | ESP32-C3 | GPIO4 | INA219 ×2 | SDA | I2C datos (bus compartido) |
+| 12 | ESP32-C3 | GPIO5 | INA219 ×2 | SCL | I2C reloj (bus compartido) |
+| 13 | ESP32-C3 | GPIO8 | LED onboard | — | Activo LOW (reservado) |
 
 ### 13.3 Diagrama de sistema completo (System Overview)
 
 ```mermaid
 flowchart TB
     subgraph Generation["🌞 Generación"]
-        SOLAR[Panel Solar 5V / 2W]
+        SOLAR[Panel Solar 5–18V]
+        INA1[INA219 #1 addr 0x40<br/>V/I/P solar]
     end
 
     subgraph Charge["🔌 Carga"]
-        CC[Controlador de Carga TP4056 / CN3791]
+        CC[Controlador TP4056 / CN3791]
     end
 
     subgraph Storage["🔋 Almacenamiento"]
-        BATT[Batería 2S 2×18650 ≈ 7.4V nominal]
+        BATT[Batería 2S 2×18650 ≈ 7.4V]
+        INA2[INA219 #2 addr 0x41<br/>V/I/P batería]
     end
 
     subgraph Boost["⚡ Salida"]
@@ -493,9 +532,9 @@ flowchart TB
         USB2[USB Out 2 5V]
     end
 
-    subgraph Monitoring["📊 Monitoreo (ESP32-C3)"]
-        ESP[ESP32-C3 SuperMini]
-        INA[INA219 I2C addr 0x41]
+    subgraph Monitoring["📊 Monitoreo"]
+        ESP1[ESP32-C3 #1<br/>I2C bus 0x40 + 0x41]
+        ESP2[ESP32-C3 #2<br/>Reserva / expansión / nodo extra]
         WIFI[Wi-Fi 2.4GHz]
     end
 
@@ -504,16 +543,19 @@ flowchart TB
         DASH[Dashboard Web]
     end
 
-    SOLAR --> CC
+    SOLAR --> INA1
+    INA1 --> CC
     CC --> BATT
-    BATT --> BOOST
+    BATT --> INA2
+    INA2 --> BOOST
     BOOST --> USB1
     BOOST --> USB2
-    BATT -.-> INA
-    INA -.-> ESP
-    ESP --> WIFI
+    INA1 -.-> ESP1
+    INA2 -.-> ESP1
+    ESP1 --> WIFI
     WIFI --> FB
     FB --> DASH
+    ESP2 -.-> WIFI
 
     style Generation fill:#ffebee
     style Charge fill:#e8f5e9
@@ -525,15 +567,28 @@ flowchart TB
 
 ### 13.4 Notas importantes de cableado
 
-1. **INA219 en lado positivo (high-side):** se coloca entre BAT+ y la entrada del boost. Mide bidireccional: descarga (batería → boost → USB) y carga (USB → boost → batería). No colocarlo en el lado negativo (rompería masa común).
-2. **GPIO8 está reservado para el LED onboard** (activo LOW). No usar para I2C.
-3. **GPIO9 es el pin BOOT:** evitar para I2C SCL. Si se pulls LOW durante reset, el ESP32 entra en modo download.
-4. **I2C recomendado:** GPIO4 = SDA, GPIO5 = SCL (ESP-IDF permite I2C en cualquier GPIO).
-5. **Masa común obligatoria:** todos los GND (batería, ESP32, INA219, boost) deben estar interconectados.
-6. **Protección:** añadir fusible rearmable (PPTC) en línea entre BAT+ y el boost, y diodo Schottky anti-reverso.
-7. **Rango de tensión:** 2 celdas en serie alcanzan ~8.4V cargadas, dentro del rango 0–26V del INA219. El shunt de 0.1Ω soporta hasta ~3.2A.
+1. **INA219 solar en high-side:** entre Panel+ y la entrada solar del controlador. Mide tensión panel y corriente de carga entrante.
+2. **INA219 batería en high-side:** entre BAT+ y la entrada del boost. Mide bidireccional: descarga (batería → boost → USB) y carga (USB → boost → batería). No colocarlo en el lado negativo (rompería masa común).
+3. **Bus I2C compartido:** ambos INA219 usan SDA/GPIO4 y SCL/GPIO5 del ESP32. Direcciones I2C diferentes (0x40 solar, 0x41 batería) mediante jumpers A0/A1 en el módulo batería.
+4. **GPIO8 está reservado para el LED onboard** (activo LOW). No usar para I2C.
+5. **GPIO9 es el pin BOOT:** evitar para I2C SCL. Si se pulls LOW durante reset, el ESP32 entra en modo download.
+6. **I2C recomendado:** GPIO4 = SDA, GPIO5 = SCL (ESP-IDF permite I2C en cualquier GPIO).
+7. **Masa común obligatoria:** todos los GND (panel, batería, ESP32, INA219 ×2, boost) deben estar interconectados.
+8. **Protección:** añadir fusible rearmable (PPTC) en línea entre BAT+ y el boost, y diodo Schottky anti-reverso.
+9. **Rango de tensión:** panel solar hasta ~18V (dentro de 0–26V del INA219); batería 2S ~8.4V máx. El shunt de 0.1Ω soporta hasta ~3.2A por sensor.
 
-### 13.5 Estimación de nivel de batería (SoC)
+### 13.5 Arquitectura con 2 ESP32-C3 (Opción A vs Opción B)
+
+| Aspecto | **Opción A — Centralizada** (MVP actual) | **Opción B — Distribuida** |
+|---------|-------------------------------------------|----------------------------|
+| ESP32 #1 | Lee INA219 #1 (solar, 0x40) + INA219 #2 (batería, 0x41) | Lee solo INA219 #1 (solar, 0x40) |
+| ESP32 #2 | Reserva / expansión / futuro nodo extra | Lee solo INA219 #2 (batería, 0x41) |
+| I2C | Bus compartido, 2 direcciones | 1 sensor por nodo |
+| Firebase | 1 deviceId, telemetría unificada | 2 deviceId, telemetría separada |
+| Ventaja | Menos HW, telemetría correlacionada | Mayor redundancia, ubicaciones separadas |
+| Desventaja | Single point of failure | Más consumo, más código de sync |
+
+### 13.6 Estimación de nivel de batería (SoC)
 
 El INA219 mide tensión de bus, corriente y potencia, pero no da porcentaje directamente. Opciones implementadas en firmware:
 
@@ -550,4 +605,4 @@ Ver `components/acquisition/src/battery_sensor.c` para la implementación híbri
 |---------|-------|-------|---------|
 | 0.1 | 2024-11-20 | Matías Biem | Plantilla base |
 | 1.0 | 2024-11-20 | Matías Biem | Firmware Design Solar Monitoring v1.0: Modular layers, FreeRTOS tasks, Deep Sleep duty-cycling, Firebase REST, NVS encrypted, OTA v2 plan, Security, Testing |
-| 1.1 | 2026-11-26 | Matías Biem | Sección 13: conexión física, diagrama de cableado detallado, diagrama de sistema completo, tabla de conexiones, notas de GPIO y estimación SoC |
+| 1.1 | 2026-11-26 | Matías Biem | Sección 13: conexión física, 2× INA219 (solar + batería), 2× ESP32-C3, wiring diagram, system diagram, tabla de conexiones, notas GPIO, SoC, arquitectura A/B |
