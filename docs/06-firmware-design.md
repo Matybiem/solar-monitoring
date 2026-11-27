@@ -433,8 +433,8 @@ flowchart LR
     subgraph INA1["📊 INA219 #1 (Solar) addr 0x40"]
         INA1_VCC[VCC → 3.3V]
         INA1_GND[GND → GND común]
-        INA1_SDA[SDA → GPIO4]
-        INA1_SCL[SCL → GPIO5]
+        INA1_SDA[SDA → GPIO5]
+        INA1_SCL[SCL → GPIO6]
         INA1_VINP[VIN+ ← Panel +]
         INA1_VINM[VIN− → CC IN]
     end
@@ -442,8 +442,8 @@ flowchart LR
     subgraph INA2["📊 INA219 #2 (Batería) addr 0x41"]
         INA2_VCC[VCC → 3.3V]
         INA2_GND[GND → GND común]
-        INA2_SDA[SDA → GPIO4]
-        INA2_SCL[SCL → GPIO5]
+        INA2_SDA[SDA → GPIO5]
+        INA2_SCL[SCL → GPIO6]
         INA2_VINP[VIN+ ← BAT+]
         INA2_VINM[VIN− → Boost BAT+]
     end
@@ -459,8 +459,8 @@ flowchart LR
     subgraph ESP["💡 ESP32-C3 Super Mini (Monitoreo)"]
         ESP_3V3[3.3V → INA_VCC ×2]
         ESP_GND[GND → GND común]
-        ESP_SDA[GPIO4 → SDA ×2]
-        ESP_SCL[GPIO5 → SCL ×2]
+        ESP_SDA[GPIO5 → SDA ×2]
+        ESP_SCL[GPIO6 → SCL ×2]
         ESP_LED[GPIO8 → LED onboard]
     end
 
@@ -504,8 +504,8 @@ flowchart LR
 | 8 | Batería 2S (−) | BAT− | Boost | BAT− | Masa común del sistema |
 | 9 | Batería 2S (−) | BAT− | INA219 ×2 | GND | Referencia de masa de sensores |
 | 10 | ESP32-C3 | 3.3V | INA219 ×2 | VCC | Alimentación sensores |
-| 11 | ESP32-C3 | GPIO4 | INA219 ×2 | SDA | I2C datos (bus compartido) |
-| 12 | ESP32-C3 | GPIO5 | INA219 ×2 | SCL | I2C reloj (bus compartido) |
+| 11 | ESP32-C3 | GPIO5 | INA219 ×2 | SDA | I2C datos (bus compartido) |
+| 12 | ESP32-C3 | GPIO6 | INA219 ×2 | SCL | I2C reloj (bus compartido) |
 | 13 | ESP32-C3 | GPIO8 | LED onboard | — | Activo LOW (reservado) |
 
 ### 13.3 Diagrama de sistema completo (System Overview)
@@ -567,13 +567,23 @@ flowchart TB
 
 1. **INA219 solar en high-side:** entre Panel+ y la entrada solar del controlador. Mide tensión panel y corriente de carga entrante.
 2. **INA219 batería en high-side:** entre BAT+ y la entrada del boost. Mide bidireccional: descarga (batería → boost → USB) y carga (USB → boost → batería). No colocarlo en el lado negativo (rompería masa común).
-3. **Bus I2C compartido:** ambos INA219 usan SDA/GPIO4 y SCL/GPIO5 del ESP32. Direcciones I2C diferentes (0x40 solar, 0x41 batería) mediante jumpers A0/A1 en el módulo batería.
+3. **Bus I2C compartido:** ambos INA219 usan SDA/GPIO5 y SCL/GPIO6 del ESP32 (definido en `components/drivers/i2c_bus/src/i2c_bus.c`). Direcciones I2C diferentes (0x40 solar, 0x41 batería) mediante jumpers A0/A1 en el módulo batería.
 4. **GPIO8 está reservado para el LED onboard** (activo LOW). No usar para I2C.
 5. **GPIO9 es el pin BOOT:** evitar para I2C SCL. Si se pulls LOW durante reset, el ESP32 entra en modo download.
-6. **I2C recomendado:** GPIO4 = SDA, GPIO5 = SCL (ESP-IDF permite I2C en cualquier GPIO).
+6. **I2C:** SDA=GPIO5, SCL=GPIO6, pull-ups internos habilitados (100 kHz).
 7. **Masa común obligatoria:** todos los GND (panel, batería, ESP32, INA219 ×2, boost) deben estar interconectados.
 8. **Protección:** añadir fusible rearmable (PPTC) en línea entre BAT+ y el boost, y diodo Schottky anti-reverso.
 9. **Rango de tensión:** panel solar hasta ~18V (dentro de 0–26V del INA219); batería 2S ~8.4V máx. El shunt de 0.1Ω soporta hasta ~3.2A por sensor.
+10. **Corriente INA219 en alta tensión:** VCC del INA219 debe alimentarse a 3.3V (no 5V), para mantener los niveles lógicos I2C del ESP32-C3 (3.3V) seguros.
+
+### 13.6 Conexión del INA219 (pines definitivos)
+
+| Sensor | VCC | GND | SDA | SCL | VIN+ | VIN- |
+|--------|-----|-----|-----|-----|------|------|
+| **INA219 #1 (Solar, 0x40)** | 3.3V | GND | GPIO5 | GPIO6 | Panel + | CC IN solar |
+| **INA219 #2 (Batería, 0x41)** | 3.3V | GND | GPIO5 | GPIO6 | BAT+ | Boost BAT+ |
+
+**Polaridad correcta para INA219 #2 (batería):** Battery (+) → INA219 VIN+ ; INA219 VIN− → Boost BAT+. (Lo suyo era inversado: batería → VIN−, VIN+ → Boost; conviene corregirlo para medir con signo correcto.)
 
 ### 13.5 Estimación de nivel de batería (SoC)
 
