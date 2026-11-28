@@ -22,6 +22,13 @@ esp_err_t acquisition_init(void)
         return ret;
     }
 
+    // TEMP: por ahora solo hay UN INA219 conectado (batería) en la dirección por
+    // defecto 0x40. El sensor solar queda deshabilitado hasta montar el panel + segundo INA219.
+    // Cuando se agregue el segundo sensor, asignar direcciones distintas (0x40 solar, 0x41 batería)
+    // y volver a SOLAR_INA219_ENABLED a 1.
+#define SOLAR_INA219_ENABLED 0
+
+#if SOLAR_INA219_ENABLED
     // Initialize INA219 solar sensor (addr 0x40) - don't fail if not present
     ret = ina219_init(&solar_sensor, I2C_NUM_0, 0x40);
     if (ret != ESP_OK) {
@@ -30,11 +37,14 @@ esp_err_t acquisition_init(void)
     } else {
         solar_sensor_present = true;
     }
+#else
+    solar_sensor_present = false;
+#endif
 
-    // Initialize INA219 battery sensor (addr 0x41) - don't fail if not present
-    ret = ina219_init(&battery_sensor, I2C_NUM_0, 0x41);
+    // Initialize INA219 battery sensor (addr 0x40) - don't fail if not present
+    ret = ina219_init(&battery_sensor, I2C_NUM_0, 0x40);
     if (ret != ESP_OK) {
-        ESP_LOGW(TAG, "Battery INA219 sensor not found at 0x41 (continuing without it)");
+        ESP_LOGW(TAG, "Battery INA219 sensor not found at 0x40 (continuing without it)");
         battery_sensor_present = false;
     } else {
         battery_sensor_present = true;

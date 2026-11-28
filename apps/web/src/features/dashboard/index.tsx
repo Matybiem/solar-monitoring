@@ -29,7 +29,7 @@ export function DashboardPage() {
     );
   }
 
-  const soc = telemetry.battery_soc_est ?? 0;
+  const soc = Math.round(telemetry.battery_soc_est ?? 0);
   const solarPower = telemetry.solar_power ?? 0;
   const rssi = telemetry.rssi ?? -100;
   const lastUpdate = new Date(telemetry.timestamp * 1000).toLocaleTimeString();

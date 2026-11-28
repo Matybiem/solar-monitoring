@@ -21,8 +21,9 @@ export function DeviceStatusPage() {
     );
   }
 
-  const soc = telemetry?.battery_soc_est ?? 0;
-  const rssi = telemetry?.rssi ?? -100;const lastUpdate = telemetry
+  const soc = Math.round(telemetry?.battery_soc_est ?? 0);
+  const rssi = telemetry?.rssi ?? -100;
+  const lastUpdate = telemetry
     ? new Date(telemetry.timestamp * 1000).toLocaleTimeString()
     : '--';
   const uptime = telemetry?.uptime_sec
