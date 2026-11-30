@@ -588,9 +588,7 @@ flowchart TB
 ### 13.5 Estimación de nivel de batería (SoC)
 
 El INA219 mide tensión de bus, corriente y potencia, pero no da porcentaje directamente. Opciones implementadas en firmware:
-
-- **Por tensión (OCV):** curva de descarga Li-ion 2S: ~8.4V = 100 %, ~6.0V = 0 %.
-- **Conteo de culombios:** integración de la corriente medida por el INA219 en el tiempo (más preciso, requiere calibración de capacidad nominal).
+- **Por tensión (OCV):** curva de descarga LiFePO₄ 12V: 13.0V = 100%, 11.5V = 0% (firmware actual); ~~curva previa 18650 2S: ~8.4V = 100%, ~6.0V = 0%~~ (documentación archivada en changelog). Conteo de culombios: integración de la corriente medida por el INA219 en el tiempo (más preciso, requiere calibración de capacidad nominal).
 
 Ver `components/acquisition/src/battery_sensor.c` para la implementación híbrida.
 

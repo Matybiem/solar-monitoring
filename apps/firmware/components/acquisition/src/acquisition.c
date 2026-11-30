@@ -113,13 +113,14 @@ esp_err_t acquisition_read_battery(float *voltage, float *current, float *soc_es
     if (ret != ESP_OK) return ret;
 
     // Simple SoC estimation based on voltage (placeholder for hybrid OCV+Coulomb)
-    // 18650: 4.2V = 100%, 3.0V = 0%
-    if (*voltage >= 4.2f) {
+    // 12V battery (LiFePO4): 13.0V = 100%, 11.5V = 0%
+    // (Curva previa 18650 2S: 4.2V/3.0V; ver docs/06-firmware-design.md §13.5)
+    if (*voltage >= 13.0f) {
         *soc_est = 100.0f;
-    } else if (*voltage <= 3.0f) {
+    } else if (*voltage <= 11.5f) {
         *soc_est = 0.0f;
     } else {
-        *soc_est = ((*voltage - 3.0f) / (4.2f - 3.0f)) * 100.0f;
+        *soc_est = ((*voltage - 11.5f) / (13.0f - 11.5f)) * 100.0f;
     }
 
     return ESP_OK;
