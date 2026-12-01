@@ -54,6 +54,19 @@ esp_err_t ina219_calibrate(ina219_handle_t *handle, float shunt_ohms, float max_
         return ret;
     }
 
+    // Write CONFIG register: continuous shunt+bus, 32V range, /8 PGA, 12-bit ADC
+    // Default power-on value is 0x399F, but some clones need explicit write to exit Power-Down
+    uint16_t config_value = 0x399F;
+    uint8_t config_buf[3];
+    config_buf[0] = INA219_REG_CONFIG;
+    config_buf[1] = (config_value >> 8) & 0xFF;
+    config_buf[2] = config_value & 0xFF;
+    ret = i2c_master_write_to_device(handle->i2c_port, handle->addr, config_buf, 3, pdMS_TO_TICKS(100));
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to write config register");
+        return ret;
+    }
+
     handle->calibration_value = cal_value;
     return ESP_OK;
 }

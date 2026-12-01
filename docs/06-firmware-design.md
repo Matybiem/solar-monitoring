@@ -592,6 +592,173 @@ El INA219 mide tensión de bus, corriente y potencia, pero no da porcentaje dire
 
 Ver `components/acquisition/src/battery_sensor.c` para la implementación híbrida.
 
+### 13.7 Diagrama de sistema con hardware vigente (12V LiFePO₄)
+
+Diagrama de referencia del sistema **actual**: 1× ESP32-C3 Super Mini, **1× INA219 de batería** (addr `0x41`, A0 puenteado; el de solar en `0x40` está desconectado en firmware), batería 12V LiFePO₄, controlador de carga, Wi‑Fi, Firebase y dashboard web.
+
+```mermaid
+flowchart TB
+    subgraph BAT["🔋 Batería 12V LiFePO₄ (13.0V = 100%, 11.5V = 0%)"]
+        BATT_POS[BAT+ ≈ 12.9V]
+        BATT_NEG[BAT− 0V]
+    end
+
+    subgraph CC["🔌 Controlador de carga (TP4056 / CN3791)"]
+        CC_BAT[BAT+ salida carga]
+        CC_LOAD[LOAD+ salida carga]
+        CC_GND[GND]
+    end
+
+    subgraph INA["📊 INA219 de batería — addr 0x41 (A0 puenteado)"]
+        INA_VCC[VCC → 3.3V]
+        INA_GND[GND → BAT−]  %% CRÍTICO: masa común con la batería
+        INA_SDA[SDA → GPIO5]
+        INA_SCL[SCL → GPIO6]
+        INA_VINP[VIN+ → BAT+]
+        INA_VINM[VIN− → CC LOAD+]
+    end
+
+    subgraph ESP["💡 ESP32-C3 Super Mini"]
+        ESP_GND[GND → BAT−]
+        ESP_3V3[3.3V → INA VCC]
+        ESP_SDA[GPIO5]
+        ESP_SCL[GPIO6]
+        ESP_LED[GPIO8 → LED onboard]
+        ESP_WIFI[Wi-Fi STA]
+    end
+
+    subgraph CLOUD["☁️ Cloud"]
+        FB[Firebase RTDB /telemetry]
+        DASH[Dashboard Web]
+    end
+
+    BATT_POS --> INA_VINP
+    CC_LOAD --> INA_VINM
+    BATT_POS --> CC_BAT
+    CC_GND --> BATT_NEG
+    BATT_NEG --> INA_GND
+    BATT_NEG --> ESP_GND
+    ESP_3V3 --> INA_VCC
+    ESP_SDA --> INA_SDA
+    ESP_SCL --> INA_SCL
+    INA -.->|V, I, P por I²C| ESP
+    ESP --> ESP_WIFI
+    ESP_WIFI -->|HTTP POST| FB
+    FB --> DASH
+
+    style BAT fill:#e1f5e1
+    style CC fill:#e8f5e9
+    style INA fill:#e3f2fd
+    style ESP fill:#f3e5f5
+    style CLOUD fill:#fce4ec
+```
+
+**Puntos críticos de este diagrama:**
+
+- **GND del INA219 debe ir a BAT−** (no solo al G del ESP32). El bus voltage se mide entre VIN− y el GND del INA219; si no comparten masa con la batería, lee ~0 V.
+- **VIN− → CC LOAD+**: mide la tensión del lado de carga respecto a la masa común.
+- **Solo 1× INA219 activo** (batería, `0x41`). El INA219 de solar (`0x40`) está presente físicamente pero `SOLAR_INA219_ENABLED = 0` en `components/acquisition/src/acquisition.c`.
+- **Curva SoC**: 13.0V = 100%, 11.5V = 0% (LiFePO₄ 12V), ver §13.5.
+
+**Observación del usuario — conexión ESP32 al USB del charge controller:**
+
+Durante pruebas, el sistema comenzó a medir batería al conectar el ESP32 por USB a la salida del charge controller, **sin conectar el GND del INA219 ni del ESP32 a BAT−**. Esto ocurre porque el charge controller USB alimenta al ESP32 y crea un **lazo de retorno parasit** a través del regulador interno y la silicio del ESP32, generando una referencia de voltaje accidental.
+
+**Este comportamiento no es confiable para producción:** las lecturas pueden ser no lineales, con ruido dependiente de la carga USB, y variables al desconectar/reconectar el USB. Para operación estable, conectar **siempre** BAT− → GND del INA219 → GND del ESP32 en un **único nodo físico**.
+
+
+### 13.8 Diagrama de cableado eléctrico — Batería 12V, Solar Charge Controller, INA219
+
+Diagrama de **conexiones físicas (wiring)** con la topología real: panel solar → controlador de carga (solar charge controller) → batería 12V LiFePO₄ → INA219 (high-side, lado de carga) → ESP32-C3. Incluye masa común obligatoria.
+
+```mermaid
+flowchart LR
+    subgraph SOLAR["☀️ Panel Solar"]
+        SOL_P[Panel +  ≈ 18–22V]
+        SOL_N[Panel −  0V]
+    end
+
+    subgraph SCC["🔌 Solar Charge Controller\n(TP4056 / CN3791 / MPPT)"]
+        SCC_SOL_IN[Solar IN +]
+        SCC_SOL_GND[Solar IN −]
+        SCC_BAT_P[Battery +]
+        SCC_BAT_N[Battery −]
+        SCC_LOAD_P[Load +]
+        SCC_LOAD_N[Load −]
+    end
+
+    subgraph BATT["🔋 Batería 12V LiFePO₄\n(13.0V = 100%, 11.5V = 0%)"]
+        BAT_P[BAT+  ≈ 12.9V]
+        BAT_N[BAT−  0V]
+    end
+
+    subgraph INA["📊 INA219 Battery — addr 0x41 (A0 puenteado)"]
+        INA_VCC[VCC ← 3.3V]
+        INA_GND[GND → BAT−  ★ CRÍTICO]
+        INA_SDA[SDA → GPIO5]
+        INA_SCL[SCL → GPIO6]
+        INA_VINP[VIN+ ← BAT+]
+        INA_VINM[VIN− ← SCC Load +]
+    end
+
+    subgraph ESP["💡 ESP32-C3 Super Mini"]
+        ESP_3V3[3.3V]
+        ESP_GND[GND → BAT−]
+        ESP_SDA[GPIO5]
+        ESP_SCL[GPIO6]
+        ESP_LED[GPIO8 → LED]
+    end
+
+    %% Conexiones eléctricas
+    SOL_P --> SCC_SOL_IN
+    SOL_N --> SCC_SOL_GND
+    SCC_BAT_P --> BAT_P
+    SCC_BAT_N --> BAT_N
+    SCC_LOAD_P --> INA_VINM
+    BAT_P --> INA_VINP
+    BAT_N --> INA_GND
+    BAT_N --> SCC_LOAD_N
+    BAT_N --> ESP_GND
+    SCC_SOL_GND --> BAT_N
+
+    ESP_3V3 --> INA_VCC
+    ESP_GND --> INA_GND
+    ESP_SDA --> INA_SDA
+    ESP_SCL --> INA_SCL
+
+    style SOLAR fill:#fff9c4
+    style SCC fill:#e8f5e9
+    style BATT fill:#e1f5e1
+    style INA fill:#e3f2fd
+    style ESP fill:#f3e5f5
+```
+
+**Tabla de conexiones por terminal (referencia rápida):**
+
+| # | Componente Origen | Terminal | Componente Destino | Terminal | Nota |
+|---|-------------------|----------|-------------------|----------|------|
+| 1 | Panel Solar | + | Solar Charge Controller | Solar IN + | Potencia solar entrante |
+| 2 | Panel Solar | − | Solar Charge Controller | Solar IN − | Referencia solar |
+| 3 | Solar Charge Controller | Battery + | Batería 12V | BAT+ | Salida de carga a batería |
+| 4 | Solar Charge Controller | Battery − | Batería 12V | BAT− | Masa común |
+| 5 | Solar Charge Controller | Load + | INA219 | VIN− | **Lado carga (high-side)** |
+| 6 | Batería 12V | BAT+ | INA219 | VIN+ | **Lado batería (high-side)** |
+| 7 | Batería 12V | BAT− | INA219 | GND | ★ **CRÍTICO: masa común** |
+| 8 | Batería 12V | BAT− | Solar Charge Controller | Load − | Masa común |
+| 9 | Batería 12V | BAT− | ESP32-C3 | GND | Masa común del sistema |
+| 10 | ESP32-C3 | 3.3V | INA219 | VCC | Alimentación sensor |
+| 11 | ESP32-C3 | GPIO5 | INA219 | SDA | I2C datos |
+| 12 | ESP32-C3 | GPIO6 | INA219 | SCL | I2C reloj |
+
+**Notas clave de cableado:**
+
+1. **INA219 en high-side (lado positivo):** VIN+ en BAT+, VIN− en Load+ del controlador. Mide **tensión de bus** (BAT+ respecto a GND del INA219) y **corriente** (por caída en shunt entre VIN+ y VIN−).
+2. **GND del INA219 → BAT− (★ CRÍTICO):** El bus voltage se mide entre VIN− y el GND del INA219. Si este GND no está en el negativo de la batería, la lectura será ~0 V.
+3. **Masa común única:** Batería−, Controlador Load−, INA219 GND, ESP32 GND = **un mismo nodo físico**.
+4. **Panel solar − también a masa común** (conexión 2 arriba) para referencia correcta del controlador.
+5. **Solo INA219 batería activo** (addr 0x41). El INA219 solar (0x40) físicamente instalado pero deshabilitado en firmware (`SOLAR_INA219_ENABLED = 0`).
+6. **Observación empírica del usuario:** al conectar el ESP32 a la salida USB del charge controller, el sistema midió batería sin conectar GND a BAT−. Ocurre por acoplamiento parasit a través del regulador USB del controller. **No usar en producción:** lecturas inestables e inexactas.
+
 ---
 
 ## Historial de versiones
@@ -601,3 +768,5 @@ Ver `components/acquisition/src/battery_sensor.c` para la implementación híbri
 | 0.1 | 2024-11-20 | Matías Biem | Plantilla base |
 | 1.0 | 2024-11-20 | Matías Biem | Firmware Design Solar Monitoring v1.0: Modular layers, FreeRTOS tasks, Deep Sleep duty-cycling, Firebase REST, NVS encrypted, OTA v2 plan, Security, Testing |
 | 1.1 | 2026-11-26 | Matías Biem | Sección 13: conexión física, 2× INA219 (solar + batería), 1× ESP32-C3, wiring diagram, system diagram, tabla de conexiones, notas GPIO, SoC |
+| 1.2 | 2026-11-30 | Matías Biem | Sección 13.7: diagrama de sistema con hardware vigente (12V LiFePO₄, INA219 battery 0x41); nota de escritura CONFIG del INA219 |
+| 1.3 | 2026-11-30 | Matías Biem | Sección 13.8: diagrama de cableado eléctrico — batería 12V, solar charge controller, conexiones completas con masa común |

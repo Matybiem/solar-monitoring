@@ -65,6 +65,7 @@ esp_err_t acquisition_read_all(telemetry_packet_t *packet)
             packet->solar_voltage = 0.0f;
             packet->solar_current = 0.0f;
             packet->solar_power = 0.0f;
+            return ret;
         }
     } else {
         packet->solar_voltage = 0.0f;
@@ -80,6 +81,7 @@ esp_err_t acquisition_read_all(telemetry_packet_t *packet)
             packet->battery_voltage = 0.0f;
             packet->battery_current = 0.0f;
             packet->battery_soc_est = 0.0f;
+            return ret;
         }
     } else {
         packet->battery_voltage = 0.0f;

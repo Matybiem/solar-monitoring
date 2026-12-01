@@ -44,6 +44,9 @@ Historial cronológico de cambios notables para **usuarios y desarrolladores**. 
 - Diseño visual: Fluent Design System (Microsoft 365 style)
 - Grid responsive: Desktop 12, Tablet 8, Mobile 4
 - ADRs 001-014 registrados
+- Diagrama de sistema actualizado con hardware vigente (12V LiFePO₄, INA219 battery 0x41) en `docs/06-firmware-design.md` §13.7
+- Diagrama de cableado eléctrico — batería 12V, solar charge controller, conexiones (masa común) en `docs/06-firmware-design.md` §13.8
+- Corrección de diseño GND: GND INA219/ESP32 → BAT− obligatorio; caso USB controller documentado como acoplamiento parasit (§13.7, §13.8)
 
 ### Changed
 - 
@@ -51,6 +54,8 @@ Historial cronológico de cambios notables para **usuarios y desarrolladores**. 
 ### Fixed
 - Firmware: timestamp de telemetría ahora usa `time(NULL)` (Unix epoch vía SNTP) en vez de milisegundos-since-boot; el dashboard ya no muestra "Offline"/"Invalid Date".
 - Dashboard: `useTelemetry` ahora aplana la estructura anidada de Firebase (`telemetry/<epoch>/<push-id>/fields`) y calcula `isOnline` desde la frescura del timestamp con timeout de 60 s.
+- INA219: escritura explícita del registro CONFIG (0x399F) en `ina219_init()` para forzar modo continuo y evitar Power-Down en módulos clon (lecturas de 0V).
+- Adquisición: propagación de errores en `acquisition_read_all()` para que fallos de sensor no queden ocultos y salten `ESP_ERROR_CHECK` en `main.c`.
 
 ### Security
 - 
