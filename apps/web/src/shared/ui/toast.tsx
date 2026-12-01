@@ -51,23 +51,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toasts, addToast, removeToast }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      <div className="toast-container">
         {toasts.map(t => {
           const Icon = VARIANT_ICONS[t.variant];
           return (
             <div
               key={t.id}
-              className={`flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg ${VARIANT_CLASSES[t.variant]} animate-in slide-in-from-right`}
+              className={`toast-item ${VARIANT_CLASSES[t.variant]} animate-in slide-in-from-right`}
               role="alert"
             >
-              <Icon className="w-5 h-5 flex-shrink-0" />
-              <span className="text-sm font-medium">{t.message}</span>
+              <Icon className="toast-icon" />
+              <span className="toast-message">{t.message}</span>
               <button
                 onClick={() => removeToast(t.id)}
-                className="ml-2 opacity-70 hover:opacity-100"
+                className="toast-dismiss"
                 aria-label="Dismiss"
               >
-                <X className="w-4 h-4" />
+                <X className="toast-dismiss-icon" />
               </button>
             </div>
           );

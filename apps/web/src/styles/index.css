@@ -34,6 +34,354 @@
 }
 
 @layer components {
+  .app-shell {
+    @apply min-h-screen flex flex-col bg-neutral-25 text-neutral-900;
+  }
+
+  .app-main {
+    @apply flex-1 w-full max-w-7xl mx-auto px-4 py-6;
+  }
+
+  .app-nav {
+    @apply sticky top-0 z-40 bg-white/80 backdrop-blur border-b border-neutral-200;
+  }
+
+  .page-container {
+    @apply max-w-7xl mx-auto px-4;
+  }
+
+  .mobile-menu-overlay {
+    @apply sm:hidden fixed inset-0 z-50 bg-white/95 backdrop-blur;
+  }
+
+  .mobile-menu-panel {
+    @apply p-6;
+  }
+
+  .nav-bar {
+    @apply flex items-center justify-between h-12;
+  }
+
+  .nav-brand {
+    @apply flex items-center gap-2;
+  }
+
+  .nav-logo {
+    @apply w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white;
+  }
+
+  .nav-logo-text {
+    @apply text-xs font-bold;
+  }
+
+  .nav-title {
+    @apply font-semibold text-neutral-900 hidden sm:block;
+  }
+
+  .nav-actions {
+    @apply flex items-center gap-1;
+  }
+
+  .nav-toggle {
+    @apply p-2 rounded-md text-neutral-600 hover:bg-neutral-100 sm:hidden;
+  }
+
+  .nav-icon {
+    @apply w-5 h-5;
+  }
+
+  .nav-links {
+    @apply hidden sm:flex items-center gap-1;
+  }
+
+  .nav-link {
+    @apply px-3 py-2 text-sm font-medium rounded-md transition-colors;
+  }
+
+  .nav-link-active {
+    @apply bg-blue-600 text-white;
+  }
+
+  .nav-link-inactive {
+    @apply text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900;
+  }
+
+  .nav-link-icon {
+    @apply w-5 h-5;
+  }
+
+  .nav-link-label {
+    @apply ml-2;
+  }
+
+  .mobile-menu-close {
+    @apply mb-4 p-2 rounded-md text-neutral-600 hover:bg-neutral-100;
+  }
+
+  .mobile-menu-link {
+    @apply block px-4 py-3 text-sm font-medium rounded-lg transition-colors;
+  }
+
+  .mobile-menu-link-active {
+    @apply bg-blue-600 text-white;
+  }
+
+  .mobile-menu-link-inactive {
+    @apply text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900;
+  }
+
+  .mobile-menu-link-icon {
+    @apply w-5 h-5;
+  }
+
+  .mobile-menu-link-label {
+    @apply ml-3;
+  }
+
+  .loading-screen {
+    @apply min-h-screen flex items-center justify-center;
+  }
+
+  .stat-grid {
+    @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6;
+  }
+
+  .metrics-grid {
+    @apply grid grid-cols-1 lg:grid-cols-3 gap-6;
+  }
+
+  .card-grid {
+    @apply grid grid-cols-1 md:grid-cols-3 gap-6;
+  }
+
+  .status-list {
+    @apply space-y-3;
+  }
+
+  .weather-grid {
+    @apply grid grid-cols-1 md:grid-cols-4 gap-6;
+  }
+
+  .empty-state {
+    @apply flex flex-col items-center justify-center py-20 text-neutral-500;
+  }
+
+  .toast-container {
+    @apply fixed bottom-4 right-4 z-50 flex flex-col gap-2;
+  }
+
+  .toast-item {
+    @apply flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg;
+  }
+
+  .page-stack {
+    @apply space-y-6;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold text-neutral-900;
+  }
+
+  .page-subtitle {
+    @apply text-neutral-600 mt-1;
+  }
+
+  .stat-card {
+    @apply metric-card;
+  }
+
+  .stat-card-header {
+    @apply flex justify-between items-start mb-3;
+  }
+
+  .stat-card-title {
+    @apply text-sm text-neutral-500;
+  }
+
+  .stat-card-badge {
+    @apply px-2 py-1 rounded-full text-xs font-semibold;
+  }
+
+  .stat-card-value {
+    @apply flex items-baseline gap-1;
+  }
+
+  .stat-card-main-value {
+    @apply text-3xl font-bold text-neutral-900;
+  }
+
+  .stat-card-unit {
+    @apply text-sm font-medium text-neutral-500;
+  }
+
+  .stat-card-trend {
+    @apply text-xs mt-1;
+  }
+
+  .empty-state-icon {
+    @apply w-16 h-16 rounded-full bg-neutral-100 flex items-center justify-center mb-4;
+  }
+
+  .empty-state-title {
+    @apply text-lg font-medium text-neutral-900;
+  }
+
+  .empty-state-description {
+    @apply text-neutral-500 mt-2 max-w-sm text-center;
+  }
+
+  .empty-state-action {
+    @apply mt-6;
+  }
+
+  .weather-value {
+    @apply text-3xl font-bold text-neutral-900;
+  }
+
+  .content-panel {
+    @apply glass-panel rounded-xl p-6;
+  }
+
+  .card-title {
+    @apply font-semibold text-neutral-900 mb-4;
+  }
+
+  .card-title-inline {
+    @apply font-semibold text-neutral-900;
+  }
+
+  .card-title-sm {
+    @apply font-semibold text-neutral-900 mb-2;
+  }
+
+  .status-list {
+    @apply space-y-3;
+  }
+
+  .status-row {
+    @apply flex items-center justify-between;
+  }
+
+  .status-row-inner {
+    @apply flex items-center gap-3;
+  }
+
+  .status-label {
+    @apply text-neutral-600;
+  }
+
+  .status-value {
+    @apply text-neutral-900 font-mono;
+  }
+
+  .status-badge {
+    @apply text-xs font-semibold px-2 py-1 rounded;
+  }
+
+  .status-badge-success {
+    @apply status-badge bg-emerald-100 text-emerald-700;
+  }
+
+  .status-badge-danger {
+    @apply status-badge bg-rose-100 text-rose-700;
+  }
+
+  .status-badge-neutral {
+    @apply status-badge bg-neutral-100 text-neutral-700;
+  }
+
+  .status-icon {
+    @apply w-4 h-4;
+  }
+
+  .chart-placeholder {
+    @apply h-64 flex items-center justify-center text-neutral-400;
+  }
+
+  .section-title {
+    @apply font-semibold text-neutral-900 mb-6;
+  }
+
+  .form-stack {
+    @apply space-y-4;
+  }
+
+  .form-label {
+    @apply block text-sm font-medium text-neutral-700 mb-1;
+  }
+
+  .select-field {
+    @apply w-full px-3 py-2 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600;
+  }
+
+  .settings-nav-list {
+    @apply space-y-2;
+  }
+
+  .settings-nav-item {
+    @apply w-full text-left px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 rounded-md;
+  }
+
+  .settings-nav-icon {
+    @apply w-4 h-4 mr-2;
+  }
+
+  .icon-muted {
+    @apply w-8 h-8 text-neutral-400 mt-2;
+  }
+
+  .weather-title {
+    @apply font-semibold text-neutral-900 mb-2;
+  }
+
+  .weather-icon {
+    @apply w-8 h-8 text-neutral-400 mt-2;
+  }
+
+  .error-title {
+    @apply text-6xl font-bold text-neutral-900;
+  }
+
+  .error-subtitle {
+    @apply text-xl text-neutral-600 mt-2;
+  }
+
+  .theme-toggle-button {
+    @apply p-2 rounded-md bg-white border border-neutral-200 text-neutral-600 hover:bg-neutral-100 transition-colors;
+  }
+
+  .theme-toggle-icon {
+    @apply w-5 h-5;
+  }
+
+  .toast-icon {
+    @apply w-5 h-5 flex-shrink-0;
+  }
+
+  .toast-message {
+    @apply text-sm font-medium;
+  }
+
+  .toast-dismiss {
+    @apply ml-2 opacity-70 hover:opacity-100;
+  }
+
+  .toast-dismiss-icon {
+    @apply w-4 h-4;
+  }
+
+  .progress-bar {
+    @apply w-full bg-neutral-200 rounded-full h-2 mb-4;
+  }
+
+  .progress-bar-fill {
+    @apply bg-emerald-600 h-2 rounded-full;
+  }
+
+  .inline-action {
+    @apply w-full btn-ghost mt-4;
+  }
+
   .glass-panel {
     @apply bg-white/80 backdrop-blur-md border border-neutral-200/60;
   }

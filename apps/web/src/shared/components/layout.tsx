@@ -2,9 +2,9 @@ import { Children, ReactNode } from 'react';
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <div className="space-y-6">
+    <div className="page-stack">
       {Children.map(children, (child) => (
-        <div key={child && (child as any).key} className="glass-panel rounded-xl p-6">
+        <div key={child && (child as any).key} className="content-panel">
           {child}
         </div>
       ))}
@@ -14,10 +14,10 @@ export function Layout({ children }: { children: ReactNode }) {
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-2xl font-bold text-neutral-900">{title}</h1>
-      {subtitle && <p className="text-neutral-600 mt-1">{subtitle}</p>}
-    </div>
+    <>
+      <h1 className="page-title">{title}</h1>
+      {subtitle && <p className="page-subtitle">{subtitle}</p>}
+    </>
   );
 }
 
@@ -30,21 +30,21 @@ export function StatCard({ title, value, unit, trend, status }: { title: string;
   };
 
   return (
-    <div className="metric-card">
-      <div className="flex justify-between items-start mb-3">
+    <div className="stat-card">
+      <div className="stat-card-header">
         <div>
-          <p className="text-sm text-neutral-500">{title}</p>
+          <p className="stat-card-title">{title}</p>
         </div>
-        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${statusColors[status || 'neutral']}`}>
+        <span className={`stat-card-badge ${statusColors[status || 'neutral']}`}>
           {status}
         </span>
       </div>
-      <div className="flex items-baseline gap-1">
-        <span className="text-3xl font-bold text-neutral-900">{value}</span>
-        {unit && <span className="text-sm font-medium text-neutral-500">{unit}</span>}
+      <div className="stat-card-value">
+        <span className="stat-card-main-value">{value}</span>
+        {unit && <span className="stat-card-unit">{unit}</span>}
       </div>
       {trend && (
-        <p className={`text-xs mt-1 ${trend.startsWith('-') ? 'text-emerald-600' : 'text-rose-600'}`}>
+        <p className={`stat-card-trend ${trend.startsWith('-') ? 'text-emerald-600' : 'text-rose-600'}`}>
           {trend}
         </p>
       )}
@@ -54,13 +54,13 @@ export function StatCard({ title, value, unit, trend, status }: { title: string;
 
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-neutral-500">
-      <div className="w-16 h-16 rounded-full bg-neutral-100 flex items-center justify-center mb-4">
+    <div className="empty-state">
+      <div className="empty-state-icon">
         <span className="text-2xl">📭</span>
       </div>
-      <h3 className="text-lg font-medium text-neutral-900">{title}</h3>
-      <p className="text-neutral-500 mt-2 max-w-sm text-center">{description}</p>
-      {action && <div className="mt-6">{action}</div>}
+      <h3 className="empty-state-title">{title}</h3>
+      <p className="empty-state-description">{description}</p>
+      {action && <div className="empty-state-action">{action}</div>}
     </div>
   );
 }

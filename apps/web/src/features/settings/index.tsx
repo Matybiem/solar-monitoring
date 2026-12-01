@@ -6,21 +6,21 @@ export function SettingsPage() {
     <div>
       <PageHeader title="Configuración" subtitle="Ajustes del sistema y preferencias" />
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="card-grid">
         <nav className="lg:col-span-1">
           <div className="metric-card p-4">
-            <div className="space-y-2">
-              <button className="w-full text-left px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 rounded-md">
-                <SettingsIcon className="w-4 h-4 mr-2" /> General
+            <div className="settings-nav-list">
+              <button className="settings-nav-item">
+                <SettingsIcon className="settings-nav-icon" /> General
               </button>
-              <button className="w-full text-left px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 rounded-md">
-                <User className="w-4 h-4 mr-2" /> Perfil
+              <button className="settings-nav-item">
+                <User className="settings-nav-icon" /> Perfil
               </button>
-              <button className="w-full text-left px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 rounded-md">
-                <Shield className="w-4 h-4 mr-2" /> Seguridad
+              <button className="settings-nav-item">
+                <Shield className="settings-nav-icon" /> Seguridad
               </button>
-              <button className="w-full text-left px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 rounded-md">
-                <Bell className="w-4 h-4 mr-2" /> Notificaciones
+              <button className="settings-nav-item">
+                <Bell className="settings-nav-icon" /> Notificaciones
               </button>
             </div>
           </div>
@@ -28,26 +28,26 @@ export function SettingsPage() {
 
         <div className="lg:col-span-2">
           <div className="metric-card">
-            <h3 className="font-semibold text-neutral-900 mb-6">Configuración General</h3>
-            <div className="space-y-4">
+            <h3 className="section-title">Configuración General</h3>
+            <div className="form-stack">
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Unidad de temperatura</label>
-                <select className="w-full px-3 py-2 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <label className="form-label">Unidad de temperatura</label>
+                <select className="select-field">
                   <option>Celsius (°C)</option>
                   <option>Fahrenheit (°F)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Intervalo de actualización</label>
-                <select className="w-full px-3 py-2 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <label className="form-label">Intervalo de actualización</label>
+                <select className="select-field">
                   <option>30 segundos</option>
                   <option>1 minuto</option>
                   <option>5 minutos</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Tema</label>
-                <select className="w-full px-3 py-2 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <label className="form-label">Tema</label>
+                <select className="select-field">
                   <option>Sistema</option>
                   <option>Claro</option>
                   <option>Oscuro</option>

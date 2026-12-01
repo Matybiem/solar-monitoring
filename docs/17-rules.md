@@ -83,12 +83,76 @@ Las ramas se nombran con el formato `tipo/<descripcion-en-kebab-case>`:
 
 ---
 
+## 7. Evaluación de Contexto y Rama de Trabajo
+
+**Objetivo:** Asegurar que cualquier tarea o prompt se ejecute sobre la rama correcta, evitando mezcla de contextos no relacionados y pérdida de cambios.
+
+### Procedimiento obligatorio antes de iniciar cualquier cambio de código
+
+1. **Evaluar el prompt:**
+   - Leer el prompt completo y determinar a qué tema/contexto hace referencia (ej. "refactor de clases semánticas", "filtro de signo en solar_power", "firmware INA219", etc.).
+   - Si el prompt es ambiguo, preguntar al usuario para clarificar el contexto antes de proceder.
+
+2. **Revisar la rama actual:**
+   ```bash
+   git branch --show-current
+   ```
+
+3. **Comparar contexto del prompt vs. contexto de la rama:**
+   - **Si el contexto coincide** (la rama actual ya trabaja el mismo tema):
+     - Continuar trabajando en la rama actual.
+     - Verificar que no haya cambios sin commit antes de continuar (`git status`).
+
+   - **Si el contexto NO coincide** (la rama actual es de otro tema):
+     - **Buscar si existe otra rama que trabaje la tarea:**
+       ```bash
+       git branch -a
+       ```
+     - **Si existe una rama para la tarea:**
+       1. Verificar que los cambios de la rama actual estén guardados y committeados:
+          ```bash
+          git status
+          git add .
+          git commit -m "<prefijo>: <descripción>"
+          ```
+       2. Preguntar al usuario si desea hacer merge con `main` para incluir los cambios realizados en la rama actual.
+          - Si el usuario acepta: ejecutar el flujo de merge (PR o merge local según convención).
+          - Si el usuario rechaza: dejar la rama actual sin merge (los cambios quedan guardados en su rama).
+       3. Cambiarse a la rama correspondiente:
+          ```bash
+          git checkout <rama-para-la-tarea>
+          ```
+       4. Continuar con la tarea en la rama correcta.
+
+     - **Si NO existe una rama para la tarea:**
+       1. Crear una rama nueva con nombre descriptivo y buenas prácticas (ver sección 6):
+          ```bash
+          git checkout -b <tipo>/<descripcion-en-kebab-case>
+          ```
+       2. Continuar con la tarea en la nueva rama.
+
+### Ejemplo práctico
+
+| Situación | Acción |
+|-----------|--------|
+| Prompt: "corrige el signo de solar_power en el dashboard" | Rama actual: `feature/firmware-wifi` → contexto coincide (dashboard + solar) → continuar |
+| Prompt: "agrega tests unitarios para acquisition" | Rama actual: `feature/firmware-wifi` → contexto NO coincide (tests vs firmware) → buscar rama `test/acquisition-unit` → si existe, confirmar merge con main y cambiarse; si no, crear `test/acquisition-unit` |
+
+### Nota importante
+
+- Esta regla aplica **siempre** que se inicie una tarea nueva o se cambie de tema durante la sesión.
+- No proceder a modificar código sin antes completar esta evaluación.
+- Si hay duda sobre si el contexto coincide o no, preguntar al usuario.
+
+---
+
 ### Estado actual de la rama
 
 - **Rama activa:** `feature/firmware-wifi`
-- **Último commit:** `4892039` — `docs: add telemetry visualization options and project rules/skills`
+- **Último commit:** `970e3fd` — `feat: add INA219 CONFIG register write + error propagation; update docs with 12V wiring diagrams and GND correction`
 - **Push:** `origin/feature/firmware-wifi` (trackeando)
 - **PR abierto en:** https://github.com/Matybiem/solar-monitoring/pull/new/feature/firmware-wifi
+- **Cambios sin commit:** 12 archivos modificados (refactor de clases semánticas + corrección de signo solar_power)
 
 ### Consulta antes de proceder
 

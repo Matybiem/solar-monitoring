@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { FirebaseAppProvider } from '@/shared/lib/firebase';
 import { ToastProvider } from '@/shared/ui/toast';
@@ -30,10 +29,10 @@ export default function App() {
       <FirebaseAppProvider>
         <ToastProvider>
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <div className="min-h-screen flex flex-col bg-neutral-25 text-neutral-900">
+            <div className="app-shell">
               <ThemeToggle />
               <Navigation />
-              <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-6">
+              <main className="app-main">
                 <Routes>
                   <Route path="/" element={<Layout><DashboardPage /></Layout>} />
                   <Route path="/historical" element={<Layout><HistoricalPage /></Layout>} />
@@ -44,7 +43,6 @@ export default function App() {
                 </Routes>
               </main>
             </div>
-            <ReactQueryDevtools initialIsOpen={false} />
           </BrowserRouter>
         </ToastProvider>
       </FirebaseAppProvider>
