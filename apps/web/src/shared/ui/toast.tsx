@@ -26,10 +26,10 @@ const VARIANT_ICONS: Record<ToastVariant, React.FC<{ className?: string }>> = {
 };
 
 const VARIANT_CLASSES: Record<ToastVariant, string> = {
-  success: 'bg-success-500 text-white',
-  error: 'bg-error-500 text-white',
-  info: 'bg-info-500 text-white',
-  warning: 'bg-warning-500 text-neutral-900'
+  success: 'toast-item-success',
+  error: 'toast-item-error',
+  info: 'toast-item-info',
+  warning: 'toast-item-warning'
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {

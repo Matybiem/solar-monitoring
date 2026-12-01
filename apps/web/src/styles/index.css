@@ -370,6 +370,22 @@
     @apply w-4 h-4;
   }
 
+  .toast-item-success {
+    @apply bg-success-500 text-white;
+  }
+
+  .toast-item-error {
+    @apply bg-error-500 text-white;
+  }
+
+  .toast-item-info {
+    @apply bg-info-500 text-white;
+  }
+
+  .toast-item-warning {
+    @apply bg-warning-500 text-neutral-900;
+  }
+
   .progress-bar {
     @apply w-full bg-neutral-200 rounded-full h-2 mb-4;
   }

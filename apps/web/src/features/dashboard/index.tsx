@@ -1,6 +1,7 @@
 import { PageHeader, StatCard } from '@/shared/components/layout';
 import { useTelemetry } from '@/shared/lib';
-import { Wifi, Battery, Cloud, Monitor, AlertCircle } from 'lucide-react';
+import { SolarChart } from '@/features/dashboard/components/SolarChart';
+import { Wifi, Battery, Cloud, AlertCircle } from 'lucide-react';
 
 export function DashboardPage() {
   const { telemetry, loading, error, isOnline } = useTelemetry();
@@ -33,6 +34,12 @@ export function DashboardPage() {
   const solarPower = telemetry.solar_power ?? 0;
   const rssi = telemetry.rssi ?? -100;
   const lastUpdate = new Date(telemetry.timestamp * 1000).toLocaleTimeString();
+
+  // Rango de historial para la gráfica: últimas 24 horas
+  const nowMs = Date.now();
+  const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+  const startMs = nowMs - twentyFourHoursMs;
+  const endMs = nowMs;
 
   return (
     <div>
@@ -73,10 +80,7 @@ export function DashboardPage() {
               <span className="card-title-inline">Generación Solar - Tiempo Real</span>
               <span className="badge badge-success">En vivo</span>
             </div>
-            <div className="chart-placeholder">
-              <Monitor className="w-12 h-12 opacity-50" />
-              <p className="ml-2">Gráfica de generación en tiempo real</p>
-            </div>
+            <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
           </div>
         </div>
 

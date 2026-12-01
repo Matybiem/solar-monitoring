@@ -1,0 +1,48 @@
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { format } from 'date-fns';
+import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
+
+interface SolarChartProps {
+  deviceId: string;
+  /** Start time in epoch milliseconds */
+  startMs: number;
+  /** End time in epoch milliseconds */
+  endMs: number;
+}
+
+export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
+  const { data, isLoading, isError } = useHistoricalData({
+    deviceId,
+    startMs,
+    endMs,
+  });
+
+  if (isLoading) {
+    return <div className="h-64 flex items-center justify-center text-neutral-400">Cargando...</div>;
+  }
+
+  if (isError || !data || data.length === 0) {
+    return <div className="h-64 flex items-center justify-center text-neutral-400">Sin datos históricos</div>;
+  }
+
+  // Ordenar por fecha ascendente para la gráfica
+  const sorted = [...data].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
+
+  return (
+    <ResponsiveContainer width="100%" height={300}>
+      <LineChart data={sorted} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+        <Legend verticalAlign="end" height={36} />
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis
+          dataKey="timestamp"
+          name="Tiempo"
+          tick={({ value }) => format(new Date(value * 1000), 'HH:mm')}
+        />
+        <YAxis name="Potencia (kW)" domain={['auto', 'max']} />
+        <Tooltip />
+        <Line type="monotone" dataKey="solar_power" stroke="#845EC2" activeDot={{ r: 8 }} />
+        <YAxis orientation="left" />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
