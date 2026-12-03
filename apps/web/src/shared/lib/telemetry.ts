@@ -21,7 +21,7 @@ const flattenTelemetry = (obj: unknown): Telemetry[] => {
   }
   const record = obj as Record<string, unknown>;
   if (record.timestamp != null) {
-    out.push(record as Telemetry);
+    out.push(record as unknown as Telemetry);
   } else {
     for (const value of Object.values(record)) {
       out.push(...flattenTelemetry(value));
@@ -77,7 +77,7 @@ export function useTelemetry(): UseTelemetryResult {
         }
 
         all.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
-        const latestTelemetry = all[0];
+        const latestTelemetry = all[0] ?? null;
         setTelemetry(latestTelemetry);
         setOnlineFromTelemetry(latestTelemetry);
       },

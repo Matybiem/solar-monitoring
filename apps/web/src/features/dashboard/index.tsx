@@ -1,10 +1,24 @@
-import { PageHeader, StatCard } from '@/shared/components/layout';
+import { StatCard } from '@/shared/components/layout';
 import { useTelemetry } from '@/shared/lib';
 import { SolarChart } from '@/features/dashboard/components/SolarChart';
+import { useRef } from 'react';
+import { format } from 'date-fns';
 import { Wifi, Battery, Cloud, AlertCircle } from 'lucide-react';
 
 export function DashboardPage() {
   const { telemetry, loading, error, isOnline } = useTelemetry();
+
+  // Rango de historial para la gráfica: últimas 24 horas (estable al montar)
+  const chartRangeRef = useRef<{ startMs: number; endMs: number } | null>(null);
+  if (!chartRangeRef.current) {
+    const nowMs = Date.now();
+    chartRangeRef.current = {
+      startMs: nowMs - 24 * 60 * 60 * 1000,
+      endMs: nowMs,
+    };
+  }
+  const startMs = chartRangeRef.current.startMs;
+  const endMs = chartRangeRef.current.endMs;
 
   if (loading) {
     return (
@@ -34,12 +48,6 @@ export function DashboardPage() {
   const solarPower = telemetry.solar_power ?? 0;
   const rssi = telemetry.rssi ?? -100;
   const lastUpdate = new Date(telemetry.timestamp * 1000).toLocaleTimeString();
-
-  // Rango de historial para la gráfica: últimas 24 horas
-  const nowMs = Date.now();
-  const twentyFourHoursMs = 24 * 60 * 60 * 1000;
-  const startMs = nowMs - twentyFourHoursMs;
-  const endMs = nowMs;
 
   return (
     <div>
@@ -79,6 +87,7 @@ export function DashboardPage() {
             <div className="stat-card-header">
               <span className="card-title-inline">Generación Solar - Tiempo Real</span>
               <span className="badge badge-success">En vivo</span>
+              <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
             </div>
             <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
           </div>

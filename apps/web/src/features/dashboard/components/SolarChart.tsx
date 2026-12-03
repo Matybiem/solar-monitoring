@@ -28,20 +28,27 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
   // Ordenar por fecha ascendente para la gráfica
   const sorted = [...data].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
 
+  // Detectar si el rango cruza más de un día para mostrar fecha en el eje X
+  const firstMs = (sorted[0]?.timestamp ?? 0) * 1000;
+  const lastMs = (sorted[sorted.length - 1]?.timestamp ?? 0) * 1000;
+  const spansMultipleDays = new Date(firstMs).getDate() !== new Date(lastMs).getDate();
+  const xTickFormat = spansMultipleDays ? 'dd/MM HH:mm' : 'HH:mm';
+
   return (
     <ResponsiveContainer width="100%" height={300}>
       <LineChart data={sorted} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
-        <Legend verticalAlign="end" height={36} />
+        <Legend verticalAlign="bottom" height={36} />
         <CartesianGrid strokeDasharray="3 3" />
         <XAxis
           dataKey="timestamp"
           name="Tiempo"
-          tick={({ value }) => format(new Date(value * 1000), 'HH:mm')}
+          tickFormatter={(value) => format(new Date(Number(value) * 1000), xTickFormat)}
         />
         <YAxis name="Potencia (kW)" domain={['auto', 'max']} />
-        <Tooltip />
+        <Tooltip
+          labelFormatter={(value) => format(new Date(Number(value) * 1000), 'dd/MM/yyyy HH:mm')}
+        />
         <Line type="monotone" dataKey="solar_power" stroke="#845EC2" activeDot={{ r: 8 }} />
-        <YAxis orientation="left" />
       </LineChart>
     </ResponsiveContainer>
   );

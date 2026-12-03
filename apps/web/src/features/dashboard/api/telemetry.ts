@@ -12,7 +12,7 @@ const flattenTelemetry = (obj: unknown): Telemetry[] => {
   }
   const record = obj as Record<string, unknown>;
   if (record.timestamp != null) {
-    out.push(record as Telemetry);
+    out.push(record as unknown as Telemetry);
   } else {
     for (const value of Object.values(record)) {
       out.push(...flattenTelemetry(value));
@@ -28,11 +28,14 @@ export async function fetchHistoricalTelemetry(
   limit = DEFAULT_LIMIT
 ): Promise<Telemetry[]> {
   const telemetryRef = ref(database, TELEMETRY_PATH);
+  // Firebase keys are Unix epoch SECONDS (from firmware time(NULL)), not milliseconds
+  const startSec = Math.floor(startMs / 1000);
+  const endSec = Math.floor(endMs / 1000);
   const historicalQuery = query(
     telemetryRef,
     orderByKey(),
-    startAt(startMs.toString()),
-    endAt(endMs.toString()),
+    startAt(startSec.toString()),
+    endAt(endSec.toString()),
     limitToLast(limit)
   );
 
