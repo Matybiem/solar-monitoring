@@ -1,7 +1,8 @@
 import { StatCard } from '@/shared/components/layout';
 import { useTelemetry } from '@/shared/lib';
 import { SolarChart } from '@/features/dashboard/components/SolarChart';
-import { useRef } from 'react';
+import { BatteryChart } from '@/features/dashboard/components/BatteryChart';
+import { useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { Wifi, Battery, Cloud, AlertCircle } from 'lucide-react';
 
@@ -19,6 +20,8 @@ export function DashboardPage() {
   }
   const startMs = chartRangeRef.current.startMs;
   const endMs = chartRangeRef.current.endMs;
+
+  const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery'>('solar');
 
   if (loading) {
     return (
@@ -58,6 +61,8 @@ export function DashboardPage() {
           unit="kW"
           trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
           status={solarPower < 0 ? 'good' : 'neutral'}
+          onClick={() => setSelectedMetric('solar')}
+          selected={selectedMetric === 'solar'}
         />
         <StatCard
           title="Batería"
@@ -65,6 +70,8 @@ export function DashboardPage() {
           unit="%"
           trend="Estable"
           status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
+          onClick={() => setSelectedMetric('battery')}
+          selected={selectedMetric === 'battery'}
         />
         <StatCard
           title="Dispositivo"
@@ -85,11 +92,15 @@ export function DashboardPage() {
         <div className="lg:col-span-2">
           <div className="metric-card">
             <div className="stat-card-header">
-              <span className="card-title-inline">Generación Solar - Tiempo Real</span>
+              <span className="card-title-inline">{selectedMetric === 'solar' ? 'Generación Solar - Tiempo Real' : 'Batería - Registro Histórico'}</span>
               <span className="badge badge-success">En vivo</span>
               <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
             </div>
-            <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+            {selectedMetric === 'solar' ? (
+              <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+            ) : (
+              <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+            )}
           </div>
         </div>
 

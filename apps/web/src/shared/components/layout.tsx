@@ -21,7 +21,7 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
   );
 }
 
-export function StatCard({ title, value, unit, trend, status }: { title: string; value: string | number; unit?: string; trend?: string; status?: 'good' | 'warning' | 'danger' | 'neutral' }) {
+export function StatCard({ title, value, unit, trend, status, onClick, selected }: { title: string; value: string | number; unit?: string; trend?: string; status?: 'good' | 'warning' | 'danger' | 'neutral'; onClick?: () => void; selected?: boolean }) {
   const statusColors = {
     good: 'bg-emerald-100 text-emerald-700',
     warning: 'bg-amber-100 text-amber-700',
@@ -29,8 +29,10 @@ export function StatCard({ title, value, unit, trend, status }: { title: string;
     neutral: 'bg-neutral-100 text-neutral-700'
   };
 
-  return (
-    <div className="stat-card">
+  const className = `stat-card${selected ? ' stat-card-selected' : ''}${onClick ? ' stat-card-clickable' : ''}`;
+
+  const content = (
+    <>
       <div className="stat-card-header">
         <div>
           <p className="stat-card-title">{title}</p>
@@ -48,8 +50,18 @@ export function StatCard({ title, value, unit, trend, status }: { title: string;
           {trend}
         </p>
       )}
-    </div>
+    </>
   );
+
+  if (onClick) {
+    return (
+      <button type="button" className={className} onClick={onClick} aria-pressed={selected}>
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={className}>{content}</div>;
 }
 
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
