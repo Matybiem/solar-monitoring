@@ -22,6 +22,8 @@ export function DashboardPage() {
   const endMs = chartRangeRef.current.endMs;
 
   const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery'>('solar');
+  const [viewMode, setViewMode] = useState<'all' | 'single'>('all');
+  const [selectedCard, setSelectedCard] = useState<'solar' | 'battery' | 'device' | 'wifi' | null>(null);
 
   if (loading) {
     return (
@@ -53,39 +55,61 @@ export function DashboardPage() {
   const lastUpdate = new Date(telemetry.timestamp * 1000).toLocaleTimeString();
 
   return (
-    <div>
+    <div className="relative">
+      <button
+        type="button"
+        className="fixed top-4 right-4 z-10 px-3 py-1.5 text-xs font-medium rounded-lg bg-neutral-100 text-neutral-700 border border-neutral-300 hover:bg-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors"
+        onClick={() => setViewMode(prev => prev === 'all' ? 'single' : 'all')}
+        aria-pressed={viewMode === 'single'}
+        title={viewMode === 'all' ? 'Ver dispositivo seleccionado' : 'Ver todos los dispositivos'}
+      >
+        {viewMode === 'all' ? 'Ver Uno' : 'Ver Todos'}
+      </button>
+
       <div className="stat-grid">
-        <StatCard
-          title="Generación Solar"
-          value={(-solarPower).toFixed(1)}
-          unit="kW"
-          trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
-          status={solarPower < 0 ? 'good' : 'neutral'}
-          onClick={() => setSelectedMetric('solar')}
-          selected={selectedMetric === 'solar'}
-        />
-        <StatCard
-          title="Batería"
-          value={soc}
-          unit="%"
-          trend="Estable"
-          status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
-          onClick={() => setSelectedMetric('battery')}
-          selected={selectedMetric === 'battery'}
-        />
-        <StatCard
-          title="Dispositivo"
-          value={isOnline ? 'Online' : 'Offline'}
-          trend={"Último: " + lastUpdate}
-          status={isOnline ? 'good' : 'warning'}
-        />
-        <StatCard
-          title="Señal Wi-Fi"
-          value={isOnline ? rssi.toString() : '0'}
-          unit="dBm"
-          trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
-          status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
-        />
+        {(viewMode === 'all' || selectedCard === 'solar') && (
+          <StatCard
+            title="Generación Solar"
+            value={(-solarPower).toFixed(1)}
+            unit="kW"
+            trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
+            status={solarPower < 0 ? 'good' : 'neutral'}
+            onClick={() => { setSelectedMetric('solar'); setSelectedCard('solar'); setViewMode('single'); }}
+            selected={selectedCard === 'solar'}
+          />
+        )}
+        {(viewMode === 'all' || selectedCard === 'battery') && (
+          <StatCard
+            title="Batería"
+            value={soc}
+            unit="%"
+            trend="Estable"
+            status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
+            onClick={() => { setSelectedMetric('battery'); setSelectedCard('battery'); setViewMode('single'); }}
+            selected={selectedCard === 'battery'}
+          />
+        )}
+        {(viewMode === 'all' || selectedCard === 'device') && (
+          <StatCard
+            title="Dispositivo"
+            value={isOnline ? 'Online' : 'Offline'}
+            trend={"Último: " + lastUpdate}
+            status={isOnline ? 'good' : 'warning'}
+            onClick={() => { setSelectedCard('device'); setViewMode('single'); }}
+            selected={selectedCard === 'device'}
+          />
+        )}
+        {(viewMode === 'all' || selectedCard === 'wifi') && (
+          <StatCard
+            title="Señal Wi-Fi"
+            value={isOnline ? rssi.toString() : '0'}
+            unit="dBm"
+            trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
+            status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
+            onClick={() => { setSelectedCard('wifi'); setViewMode('single'); }}
+            selected={selectedCard === 'wifi'}
+          />
+        )}
       </div>
 
       <div className="metrics-grid">
