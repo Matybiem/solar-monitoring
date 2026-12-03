@@ -9,7 +9,7 @@ import { Wifi, Battery, Cloud, AlertCircle } from 'lucide-react';
 export function DashboardPage() {
   const { telemetry, loading, error, isOnline } = useTelemetry();
 
-  // Rango de historial para la gráfica: últimas 24 horas (estable al montar)
+  // Rango de historial para las gráficas: últimas 24 horas (estable al montar)
   const chartRangeRef = useRef<{ startMs: number; endMs: number } | null>(null);
   if (!chartRangeRef.current) {
     const nowMs = Date.now();
@@ -23,7 +23,6 @@ export function DashboardPage() {
 
   const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery'>('solar');
   const [viewMode, setViewMode] = useState<'all' | 'single'>('all');
-  const [selectedCard, setSelectedCard] = useState<'solar' | 'battery' | 'device' | 'wifi' | null>(null);
 
   if (loading) {
     return (
@@ -61,72 +60,81 @@ export function DashboardPage() {
         className="fixed top-4 right-4 z-10 px-3 py-1.5 text-xs font-medium rounded-lg bg-neutral-100 text-neutral-700 border border-neutral-300 hover:bg-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors"
         onClick={() => setViewMode(prev => prev === 'all' ? 'single' : 'all')}
         aria-pressed={viewMode === 'single'}
-        title={viewMode === 'all' ? 'Ver dispositivo seleccionado' : 'Ver todos los dispositivos'}
+        title={viewMode === 'all' ? 'Ver un gráfico' : 'Ver todos los gráficos'}
       >
         {viewMode === 'all' ? 'Ver Uno' : 'Ver Todos'}
       </button>
 
       <div className="stat-grid">
-        {(viewMode === 'all' || selectedCard === 'solar') && (
-          <StatCard
-            title="Generación Solar"
-            value={(-solarPower).toFixed(1)}
-            unit="kW"
-            trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
-            status={solarPower < 0 ? 'good' : 'neutral'}
-            onClick={() => { setSelectedMetric('solar'); setSelectedCard('solar'); setViewMode('single'); }}
-            selected={selectedCard === 'solar'}
-          />
-        )}
-        {(viewMode === 'all' || selectedCard === 'battery') && (
-          <StatCard
-            title="Batería"
-            value={soc}
-            unit="%"
-            trend="Estable"
-            status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
-            onClick={() => { setSelectedMetric('battery'); setSelectedCard('battery'); setViewMode('single'); }}
-            selected={selectedCard === 'battery'}
-          />
-        )}
-        {(viewMode === 'all' || selectedCard === 'device') && (
-          <StatCard
-            title="Dispositivo"
-            value={isOnline ? 'Online' : 'Offline'}
-            trend={"Último: " + lastUpdate}
-            status={isOnline ? 'good' : 'warning'}
-            onClick={() => { setSelectedCard('device'); setViewMode('single'); }}
-            selected={selectedCard === 'device'}
-          />
-        )}
-        {(viewMode === 'all' || selectedCard === 'wifi') && (
-          <StatCard
-            title="Señal Wi-Fi"
-            value={isOnline ? rssi.toString() : '0'}
-            unit="dBm"
-            trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
-            status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
-            onClick={() => { setSelectedCard('wifi'); setViewMode('single'); }}
-            selected={selectedCard === 'wifi'}
-          />
-        )}
+        <StatCard
+          title="Generación Solar"
+          value={(-solarPower).toFixed(1)}
+          unit="kW"
+          trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
+          status={solarPower < 0 ? 'good' : 'neutral'}
+          onClick={() => setSelectedMetric('solar')}
+          selected={selectedMetric === 'solar'}
+        />
+        <StatCard
+          title="Batería"
+          value={soc}
+          unit="%"
+          trend="Estable"
+          status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
+          onClick={() => setSelectedMetric('battery')}
+          selected={selectedMetric === 'battery'}
+        />
+        <StatCard
+          title="Dispositivo"
+          value={isOnline ? 'Online' : 'Offline'}
+          trend={"Último: " + lastUpdate}
+          status={isOnline ? 'good' : 'warning'}
+        />
+        <StatCard
+          title="Señal Wi-Fi"
+          value={isOnline ? rssi.toString() : '0'}
+          unit="dBm"
+          trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
+          status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
+        />
       </div>
 
       <div className="metrics-grid">
-        <div className="lg:col-span-2">
-          <div className="metric-card">
-            <div className="stat-card-header">
-              <span className="card-title-inline">{selectedMetric === 'solar' ? 'Generación Solar - Tiempo Real' : 'Batería - Registro Histórico'}</span>
-              <span className="badge badge-success">En vivo</span>
-              <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+        {viewMode === 'all' ? (
+          <>
+            <div className="lg:col-span-2">
+              <div className="metric-card">
+                <div className="stat-card-header">
+                  <span className="card-title-inline">Generación Solar - Tiempo Real</span>
+                  <span className="badge badge-success">En vivo</span>
+                  <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                </div>
+                <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+              </div>
             </div>
-            {selectedMetric === 'solar' ? (
-              <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
-            ) : (
-              <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
-            )}
+            <div>
+              <div className="metric-card">
+                <h3 className="card-title">Batería - Registro Histórico</h3>
+                <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="lg:col-span-2">
+            <div className="metric-card">
+              <div className="stat-card-header">
+                <span className="card-title-inline">{selectedMetric === 'solar' ? 'Generación Solar - Tiempo Real' : 'Batería - Registro Histórico'}</span>
+                <span className="badge badge-success">En vivo</span>
+                <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+              </div>
+              {selectedMetric === 'solar' ? (
+                <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+              ) : (
+                <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         <div>
           <div className="metric-card">
