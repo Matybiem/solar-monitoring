@@ -65,114 +65,150 @@ export function DashboardPage() {
         {viewMode === 'all' ? 'Ver Uno' : 'Ver Todos'}
       </button>
 
-      <div className="stat-grid">
-        <StatCard
-          title="Generación Solar"
-          value={(-solarPower).toFixed(1)}
-          unit="kW"
-          trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
-          status={solarPower < 0 ? 'good' : 'neutral'}
-          onClick={() => setSelectedMetric('solar')}
-          selected={selectedMetric === 'solar'}
-        />
-        <StatCard
-          title="Batería"
-          value={soc}
-          unit="%"
-          trend="Estable"
-          status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
-          onClick={() => setSelectedMetric('battery')}
-          selected={selectedMetric === 'battery'}
-        />
-        <StatCard
-          title="Dispositivo"
-          value={isOnline ? 'Online' : 'Offline'}
-          trend={"Último: " + lastUpdate}
-          status={isOnline ? 'good' : 'warning'}
-        />
-        <StatCard
-          title="Señal Wi-Fi"
-          value={isOnline ? rssi.toString() : '0'}
-          unit="dBm"
-          trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
-          status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
-        />
-      </div>
+      {/* content-panel: 2 filas */}
+      <div className="grid grid-rows-[auto_1fr] gap-6 h-full">
+        {/* Fila 1: stat-cards (4 tarjetas resumen) */}
+        <div className="stat-grid">
+          <StatCard
+            title="Generación Solar"
+            value={(-solarPower).toFixed(1)}
+            unit="kW"
+            trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
+            status={solarPower < 0 ? 'good' : 'neutral'}
+            onClick={() => setSelectedMetric('solar')}
+            selected={selectedMetric === 'solar'}
+          />
+          <StatCard
+            title="Batería"
+            value={soc}
+            unit="%"
+            trend="Estable"
+            status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
+            onClick={() => setSelectedMetric('battery')}
+            selected={selectedMetric === 'battery'}
+          />
+          <StatCard
+            title="Dispositivo"
+            value={isOnline ? 'Online' : 'Offline'}
+            trend={"Último: " + lastUpdate}
+            status={isOnline ? 'good' : 'warning'}
+          />
+          <StatCard
+            title="Señal Wi-Fi"
+            value={isOnline ? rssi.toString() : '0'}
+            unit="dBm"
+            trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
+            status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
+          />
+        </div>
 
-      <div className="metrics-grid">
-        {viewMode === 'all' ? (
-          <>
-            <div className="lg:col-span-2">
+        {/* Fila 2: 2 columnas (2fr + 1fr), cada una con filas independientes */}
+        <div className="grid grid-cols-[2fr_1fr] gap-6 h-full min-h-0">
+          {/* Columna 1 (2fr): Gráficas */}
+          <div className="grid grid-rows-auto gap-4">
+            {viewMode === 'all' ? (
+              <>
+                <div className="metric-card">
+                  <div className="stat-card-header">
+                    <span className="card-title-inline">Generación Solar - Tiempo Real</span>
+                    <span className="badge badge-success">En vivo</span>
+                    <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                  </div>
+                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                </div>
+                <div className="metric-card">
+                  <div className="stat-card-header">
+                    <span className="card-title-inline">Batería - Registro Histórico</span>
+                    <span className="badge badge-success">En vivo</span>
+                    <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                  </div>
+                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                </div>
+              </>
+            ) : (
               <div className="metric-card">
                 <div className="stat-card-header">
-                  <span className="card-title-inline">Generación Solar - Tiempo Real</span>
+                  <span className="card-title-inline">
+                    {selectedMetric === 'solar' ? 'Generación Solar - Tiempo Real' : 'Batería - Registro Histórico'}
+                  </span>
                   <span className="badge badge-success">En vivo</span>
                   <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                 </div>
-                <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                {selectedMetric === 'solar' ? (
+                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                ) : (
+                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                )}
               </div>
-            </div>
-            <div className="lg:col-span-2">
-              <div className="metric-card">
-                <div className="stat-card-header">
-                  <span className="card-title-inline">Batería - Registro Histórico</span>
-                  <span className="badge badge-success">En vivo</span>
-                  <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
-                </div>
-                <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="lg:col-span-2">
-            <div className="metric-card">
-              <div className="stat-card-header">
-                <span className="card-title-inline">{selectedMetric === 'solar' ? 'Generación Solar - Tiempo Real' : 'Batería - Registro Histórico'}</span>
-                <span className="badge badge-success">En vivo</span>
-                <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
-              </div>
-              {selectedMetric === 'solar' ? (
-                <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
-              ) : (
-                <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
-              )}
-            </div>
+            )}
           </div>
-        )}
 
-        <div>
-          <div className="metric-card">
-            <h3 className="card-title">Estado del Sistema</h3>
-            <div className="status-list">
-              <div className="status-row">
-                <div className="status-row-inner">
-                  <Wifi className="status-icon text-blue-500" />
-                  <span>Wi-Fi</span>
+          {/* Columna 2 (1fr): metric-cards (formato actual) */}
+          <div className="grid grid-rows-auto gap-4">
+            <StatCard
+              title="Generación Solar"
+              value={(-solarPower).toFixed(1)}
+              unit="kW"
+              trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
+              status={solarPower < 0 ? 'good' : 'neutral'}
+              selected={false}
+            />
+            <StatCard
+              title="Batería"
+              value={soc}
+              unit="%"
+              trend="Estable"
+              status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
+              selected={false}
+            />
+            <StatCard
+              title="Dispositivo"
+              value={isOnline ? 'Online' : 'Offline'}
+              trend={"Último: " + lastUpdate}
+              status={isOnline ? 'good' : 'warning'}
+              selected={false}
+            />
+            <StatCard
+              title="Señal Wi-Fi"
+              value={isOnline ? rssi.toString() : '0'}
+              unit="dBm"
+              trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
+              status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
+              selected={false}
+            />
+            <div className="metric-card">
+              <h3 className="card-title">Estado del Sistema</h3>
+              <div className="status-list">
+                <div className="status-row">
+                  <div className="status-row-inner">
+                    <Wifi className="status-icon text-blue-500" />
+                    <span>Wi-Fi</span>
+                  </div>
+                  <span className={`status-badge ${isOnline ? 'status-badge-success' : 'status-badge-danger'}`}>
+                    {isOnline ? 'Conectado' : 'Desconectado'}
+                  </span>
                 </div>
-                <span className={`status-badge ${isOnline ? 'status-badge-success' : 'status-badge-danger'}`}>
-                  {isOnline ? 'Conectado' : 'Desconectado'}
-                </span>
-              </div>
-              <div className="status-row">
-                <div className="status-row-inner">
-                  <Battery className="status-icon text-green-500" />
-                  <span>Batería</span>
+                <div className="status-row">
+                  <div className="status-row-inner">
+                    <Battery className="status-icon text-green-500" />
+                    <span>Batería</span>
+                  </div>
+                  <span className="status-value">{soc}%</span>
                 </div>
-                <span className="status-value">{soc}%</span>
-              </div>
-              <div className="status-row">
-                <div className="status-row-inner">
-                  <Cloud className="status-icon text-indigo-500" />
-                  <span>Nube</span>
+                <div className="status-row">
+                  <div className="status-row-inner">
+                    <Cloud className="status-icon text-indigo-500" />
+                    <span>Nube</span>
+                  </div>
+                  <span className="status-badge status-badge-success">Sincronizado</span>
                 </div>
-                <span className="status-badge status-badge-success">Sincronizado</span>
-              </div>
-              <div className="status-row">
-                <div className="status-row-inner">
-                  <AlertCircle className="status-icon text-neutral-400" />
-                  <span>Alertas activas</span>
+                <div className="status-row">
+                  <div className="status-row-inner">
+                    <AlertCircle className="status-icon text-neutral-400" />
+                    <span>Alertas activas</span>
+                  </div>
+                  <span className="status-badge status-badge-neutral">0</span>
                 </div>
-                <span className="status-badge status-badge-neutral">0</span>
               </div>
             </div>
           </div>
