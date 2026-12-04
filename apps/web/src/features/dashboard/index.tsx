@@ -112,9 +112,13 @@ export function DashboardPage() {
                 <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
               </div>
             </div>
-            <div>
+            <div className="lg:col-span-2">
               <div className="metric-card">
-                <h3 className="card-title">Batería - Registro Histórico</h3>
+                <div className="stat-card-header">
+                  <span className="card-title-inline">Batería - Registro Histórico</span>
+                  <span className="badge badge-success">En vivo</span>
+                  <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                </div>
                 <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
               </div>
             </div>
