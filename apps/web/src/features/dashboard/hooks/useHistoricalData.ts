@@ -20,8 +20,9 @@ export function useHistoricalData({
     queryKey: ['telemetry-history', deviceId, startMs, endMs, limit],
     queryFn: () => fetchHistoricalTelemetry(deviceId, startMs, endMs, limit),
     enabled: enabled && deviceId.length > 0 && startMs > 0 && endMs > startMs,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
     gcTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
+    refetchInterval: 30 * 1000, // poll every 30s for live updates
+    refetchOnWindowFocus: true,
   });
 }
