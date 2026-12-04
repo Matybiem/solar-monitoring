@@ -143,39 +143,8 @@ export function DashboardPage() {
             )}
           </div>
 
-          {/* Columna 2 (1fr): metric-cards (formato actual) */}
+          {/* Columna 2 (1fr): metric-card (formato actual) */}
           <div className="grid grid-rows-auto gap-4">
-            <StatCard
-              title="Generación Solar"
-              value={(-solarPower).toFixed(1)}
-              unit="kW"
-              trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
-              status={solarPower < 0 ? 'good' : 'neutral'}
-              selected={false}
-            />
-            <StatCard
-              title="Batería"
-              value={soc}
-              unit="%"
-              trend="Estable"
-              status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
-              selected={false}
-            />
-            <StatCard
-              title="Dispositivo"
-              value={isOnline ? 'Online' : 'Offline'}
-              trend={"Último: " + lastUpdate}
-              status={isOnline ? 'good' : 'warning'}
-              selected={false}
-            />
-            <StatCard
-              title="Señal Wi-Fi"
-              value={isOnline ? rssi.toString() : '0'}
-              unit="dBm"
-              trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
-              status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
-              selected={false}
-            />
             <div className="metric-card">
               <h3 className="card-title">Estado del Sistema</h3>
               <div className="status-list">
