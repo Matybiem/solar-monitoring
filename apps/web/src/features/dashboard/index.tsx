@@ -2,24 +2,30 @@ import { StatCard } from '@/shared/components/layout';
 import { useTelemetry } from '@/shared/lib';
 import { SolarChart } from '@/features/dashboard/components/SolarChart';
 import { BatteryChart } from '@/features/dashboard/components/BatteryChart';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { Wifi, Battery, Cloud, AlertCircle } from 'lucide-react';
 
 export function DashboardPage() {
   const { telemetry, loading, error, isOnline } = useTelemetry();
 
-  // Rango de historial para las gráficas: últimas 24 horas (estable al montar)
-  const chartRangeRef = useRef<{ startMs: number; endMs: number } | null>(null);
+  // Rango de historial para las gráficas: últimas 24 horas desde montar
+  const chartRangeRef = useRef<{ startMs: number } | null>(null);
+  const [endMs, setEndMs] = useState(Date.now());
+
+  // Actualizar endMs cada 30s para que la ventana de consulta llegue hasta "ahora"
+  useEffect(() => {
+    const interval = setInterval(() => setEndMs(Date.now()), 30 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   if (!chartRangeRef.current) {
     const nowMs = Date.now();
     chartRangeRef.current = {
       startMs: nowMs - 24 * 60 * 60 * 1000,
-      endMs: nowMs,
     };
   }
   const startMs = chartRangeRef.current.startMs;
-  const endMs = chartRangeRef.current.endMs;
 
   const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery'>('solar');
   const [viewMode, setViewMode] = useState<'all' | 'single'>('all');
