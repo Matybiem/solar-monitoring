@@ -1,6 +1,8 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { useEffect, useState } from 'react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
+import type { Telemetry } from '@solar/firebase-types';
 
 interface BatteryChartProps {
   deviceId: string;
@@ -11,34 +13,44 @@ interface BatteryChartProps {
 }
 
 export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
-  const { data, isLoading, isError } = useHistoricalData({
+  const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
     endMs,
   });
 
-  if (isLoading) {
+  const [chartData, setChartData] = useState<Telemetry[]>([]);
+
+  useEffect(() => {
+    if (!fetchedData || fetchedData.length === 0) return;
+    const sorted = [...fetchedData].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
+    setChartData((prev) => {
+      const prevMap = new Map(prev.map((p) => [p.timestamp, p]));
+      sorted.forEach((p) => prevMap.set(p.timestamp, p));
+      return Array.from(prevMap.values()).sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
+    });
+  }, [fetchedData]);
+
+  if (isLoading && chartData.length === 0) {
     return <div className="h-64 flex items-center justify-center text-neutral-400">Cargando...</div>;
   }
 
-  if (isError || !data || data.length === 0) {
+  if (isError && chartData.length === 0) {
     return <div className="h-64 flex items-center justify-center text-neutral-400">Sin datos históricos</div>;
   }
 
-  const sorted = [...data].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
-
-  // Map current from A to mA for the secondary axis
-  const chartData = sorted.map((t) => ({
+  const chartDataWithCurrent = chartData.map((t) => ({
     ...t,
     battery_current_mA: (t.battery_current ?? 0) * 1000,
   }));
 
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <LineChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+    <div style={{ overflowX: 'auto', width: '100%' }}>
+      <LineChart data={chartDataWithCurrent} width={800} height={300} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
         <Legend verticalAlign="bottom" height={36} />
         <CartesianGrid strokeDasharray="3 3" />
         <XAxis
+          type="number"
           dataKey="timestamp"
           name="Tiempo"
           tickFormatter={(value) => format(new Date(Number(value) * 1000), 'HH:mm')}
@@ -55,6 +67,6 @@ export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
         <Line type="monotone" dataKey="battery_voltage" stroke="#845EC2" activeDot={{ r: 8 }} />
         <Line type="monotone" dataKey="battery_current_mA" stroke="#38BDF8" activeDot={{ r: 8 }} yAxisId="right" />
       </LineChart>
-    </ResponsiveContainer>
+    </div>
   );
 }

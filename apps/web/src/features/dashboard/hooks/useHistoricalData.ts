@@ -17,9 +17,9 @@ export function useHistoricalData({
   enabled = true,
 }: UseHistoricalDataOptions) {
   return useQuery({
-    queryKey: ['telemetry-history', deviceId, startMs, endMs, limit],
+    queryKey: ['telemetry-history', deviceId, startMs, limit],
     queryFn: () => fetchHistoricalTelemetry(deviceId, startMs, endMs, limit),
-    enabled: enabled && deviceId.length > 0 && startMs > 0 && endMs > startMs,
+    enabled: enabled && deviceId.length > 0 && startMs > 0,
     staleTime: 0,
     gcTime: 10 * 60 * 1000,
     refetchInterval: 30 * 1000, // poll every 30s for live updates

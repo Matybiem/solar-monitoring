@@ -157,3 +157,19 @@ Las ramas se nombran con el formato `tipo/<descripcion-en-kebab-case>`:
 ### Consulta antes de proceder
 
 Cualquier operación que involucre los puntos **1** o **2** de esta regla requiere confirmación del administrador (el usuario dueño del proyecto). No proceder sin respuesta afirmativa explícita.
+
+---
+
+## 8. Comportamiento de Gráficas Recharts (Scroll Horizontal y Preserve Domain)
+
+**Objetivo:** Garantizar que las gráficas de historial (SolarChart, BatteryChart) no salten el scroll ni parpadeen al actualizar con nuevos datos.
+
+### Reglas obligatorias al trabajar con Recharts en este proyecto:
+
+1. **Scroll horizontal en el eje X:** El `LineChart` se renderiza dentro de un contenedor con `overflow-x: auto` y `width` fijo (p. ej., `width={800}`). El eje X funciona como desplazable con scrollbar horizontal.
+
+2. **No saltar el scroll al actualizar:** El `XAxis` se declara con `type="number"` y `dataKey="timestamp"`, y se usa `preserveDomain="show"` para mantener el dominio visible al recibir nuevos datos. El scroll del usuario no se reinicia al actualizar el gráfico.
+
+3. **Eliminar el flicker (parpadeo):** Los datos de historial se guardan en memoria local (`useState`) dentro del componente de la gráfica. El `data` se actualiza solo cuando llegan nuevos datos del hook, sin desmontar el gráfico, evitando estados intermedios "Cargando..." o pantallas en blanco entre actualizaciones.
+
+4. **RefetchInterval sincronizado con endMs dinámico:** El `endMs` de la ventana de consulta se actualiza periódicamente (cada 30s) para que la ventana de búsqueda siempre llegue hasta "ahora", y el `queryKey` de React Query no cambie innecesariamente entre polls.

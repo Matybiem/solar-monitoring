@@ -324,6 +324,56 @@ MVP: Credenciales Wi-Fi + Firebase config via Serial CLI (UART) en desarrollo. v
 
 ---
 
+### ADR-015: Recharts — Scroll Horizontal, Preserve Domain y Cache Local
+
+**Fecha:** 2026-12-05
+**Estado:** Accepted
+**Decisores:** Matías Biem (Tech Lead)
+
+#### Contexto y problema
+Las gráficas de historial (potencia solar, SoC batería) usan Recharts `LineChart`. Al recibir nuevos datos cada 30 s:
+- El gráfico saltaba al inicio (scroll reseteado) al actualizar `data` prop.
+- Había parpadeo (flicker) porque el componente se desmontaba/montaba o el `data` se reemplazaba completamente entre polls.
+- No había scroll horizontal para ver ventanas de tiempo amplias.
+
+#### Alternativas consideradas
+| Opción | Pros | Contras | Veredicto |
+|--------|------|---------|-----------|
+| `XAxis preserveDomain="show"` + contenedor `overflow-x: auto` + `width` fijo | Scroll horizontal nativo, dominio visible persistente, simple | Requiere ancho fijo en px (no 100%) | **Elegida** |
+| `pan/zoom` de Recharts (`<PanZoom />`) | Zoom interactivo | Complejidad extra, no resuelve scroll automático | Descartada |
+| `ResponsiveContainer` + `dataKey` timestamp sin preserveDomain | Responsive | Salta el scroll al actualizar | Descartada |
+| Web Workers para datos | Offload main thread | Overkill para <1000 puntos | Descartada |
+
+#### Decisión
+**Elegimos contenedor `overflow-x: auto` + `LineChart width={800}` fijo + `XAxis type="number" dataKey="timestamp" preserveDomain="show"` + cache local en `useState`** porque:
+- Permite scroll horizontal manual del usuario sin que se reinicie al llegar nuevos datos.
+- `preserveDomain="show"` mantiene el dominio X visible aunque `data` crezca.
+- Guardar `data` en `useState` en el componente de gráfica y actualizarlo solo cuando llegan nuevos puntos (sin desmontar) elimina el flicker entre polls.
+- El `endMs` de la query se actualiza dinámicamente cada 30 s para que la ventana siempre llegue a "ahora", y el `queryKey` no cambia innecesariamente.
+
+#### Consecuencias
+
+**Positivas:**
+- Scroll horizontal estable: el usuario puede inspeccionar histórico y el gráfico no salta.
+- Sin parpadeo: transiciones suaves al llegar nuevos datos.
+- Arquitectura simple: sin librerías extra, solo Recharts + React state.
+
+**Negativas / Riesgos:**
+- Ancho fijo en píxeles (`width={800}`) rompe responsive en móvil; mitigar con contenedor scrollable y breakpoint tablet/desktop.
+- Si los datos crecen indefinidamente, memoria; mitigar recorte a ventana (p. ej., últimas 24 h / 2880 puntos @ 30 s).
+
+**Neutrales / Seguimiento:**
+- Verificar rendimiento con 24 h de datos (2880 puntos × 2 series).
+- Añadir test visual Cypress/Playwright para regression de scroll/flicker.
+
+#### Plan de implementación / Migración
+1. En `SolarChart.tsx`: wrap `LineChart` en `<div style={{ overflowX: 'auto', width: '100%' }}>` y set `width={800}` en `LineChart`.
+2. `XAxis` con `type="number"`, `dataKey="timestamp"`, `preserveDomain="show"`.
+3. `data` proviene de `useState` local; hook `useHistoricalData` devuelve array completo, el componente hace `setData(prev => [...prev, ...newPoints])` (dedupe por timestamp).
+4. `useHistoricalData` mantiene `endMs` dinámico (`Date.now()`) y `refetchInterval: 30000`; `queryKey` incluye solo `deviceId` y `range` (no `endMs`).
+5. Migrar `BatteryChart.tsx` igual.
+6. Tests: typecheck, lint, visual check en desktop (≥1024px) y tablet (768-1023px).
+
 ## Plantilla rápida para nuevo ADR
 
 ```markdown
@@ -375,3 +425,4 @@ Crear ADR cuando la decisión:
 |---------|-------|-------|---------|
 | 0.1 | 2024-11-20 | Matías Biem | Plantilla base |
 | 1.0 | 2024-11-20 | Matías Biem | ADRs 001-014 Solar Monitoring v1.0 |
+| 1.1 | 2026-12-05 | Matías Biem | ADR-015: Recharts scroll horizontal + preserveDomain + cache local |
