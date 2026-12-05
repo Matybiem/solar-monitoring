@@ -324,7 +324,7 @@ MVP: Credenciales Wi-Fi + Firebase config via Serial CLI (UART) en desarrollo. v
 
 ---
 
-### ADR-015: Recharts — Scroll Horizontal, Preserve Domain y Cache Local
+### ADR-015: Recharts — Scroll Horizontal, Dominio del Eje X y Cache Local
 
 **Fecha:** 2026-12-05
 **Estado:** Accepted
@@ -335,20 +335,23 @@ Las gráficas de historial (potencia solar, SoC batería) usan Recharts `LineCha
 - El gráfico saltaba al inicio (scroll reseteado) al actualizar `data` prop.
 - Había parpadeo (flicker) porque el componente se desmontaba/montaba o el `data` se reemplazaba completamente entre polls.
 - No había scroll horizontal para ver ventanas de tiempo amplias.
+- Con `XAxis type="number"` sin `domain`, Recharts usa por defecto `[0, 'auto']`; como los `timestamp` son epocha en segundos (~1.7e9), todos los puntos quedaban aplastados en el extremo derecho del eje.
 
 #### Alternativas consideradas
 | Opción | Pros | Contras | Veredicto |
 |--------|------|---------|-----------|
-| `XAxis preserveDomain="show"` + contenedor `overflow-x: auto` + `width` fijo | Scroll horizontal nativo, dominio visible persistente, simple | Requiere ancho fijo en px (no 100%) | **Elegida** |
+| Contenedor `overflow-x: auto` + `LineChart` de ancho dinámico + `XAxis type="number" dataKey="timestamp" domain={['dataMin','dataMax']}` + cache local | Scroll horizontal nativo, dominio correcto al rango real de datos, simple | Ancho en px dinámico (no 100%) | **Elegida** |
+| `XAxis preserveDomain="show"` + `width` fijo | Dominio persistente | No existe en los tipos de Recharts 2.15.x; ancho fijo rompe scroll cuando la tarjeta es ancha | Descartada |
 | `pan/zoom` de Recharts (`<PanZoom />`) | Zoom interactivo | Complejidad extra, no resuelve scroll automático | Descartada |
-| `ResponsiveContainer` + `dataKey` timestamp sin preserveDomain | Responsive | Salta el scroll al actualizar | Descartada |
+| `ResponsiveContainer` + `dataKey` timestamp sin `domain` | Responsive | Aplasta datos a la derecha (dominio desde 0) | Descartada |
 | Web Workers para datos | Offload main thread | Overkill para <1000 puntos | Descartada |
 
 #### Decisión
-**Elegimos contenedor `overflow-x: auto` + `LineChart width={800}` fijo + `XAxis type="number" dataKey="timestamp" preserveDomain="show"` + cache local en `useState`** porque:
+**Elegimos contenedor `overflow-x: auto` + `LineChart` de ancho dinámico + `XAxis type="number" dataKey="timestamp" domain={['dataMin', 'dataMax']}` + cache local en `useState`** porque:
 - Permite scroll horizontal manual del usuario sin que se reinicie al llegar nuevos datos.
-- `preserveDomain="show"` mantiene el dominio X visible aunque `data` crezca.
+- `domain={['dataMin', 'dataMax']}` fija el dominio X al rango real de los datos, evitando el aplastamiento contra el extremo derecho.
 - Guardar `data` en `useState` en el componente de gráfica y actualizarlo solo cuando llegan nuevos puntos (sin desmontar) elimina el flicker entre polls.
+- El ancho del `LineChart` es proporcional a la cantidad de puntos (`Math.max(len * 3, 800)`, con tope), de modo que el scroll horizontal aparece de forma consistente cuando hay más datos de los que caben en la tarjeta.
 - El `endMs` de la query se actualiza dinámicamente cada 30 s para que la ventana siempre llegue a "ahora", y el `queryKey` no cambia innecesariamente.
 
 #### Consecuencias
@@ -356,10 +359,11 @@ Las gráficas de historial (potencia solar, SoC batería) usan Recharts `LineCha
 **Positivas:**
 - Scroll horizontal estable: el usuario puede inspeccionar histórico y el gráfico no salta.
 - Sin parpadeo: transiciones suaves al llegar nuevos datos.
+- Datos correctamente distribuidos en el eje X (dominio `[dataMin, dataMax]`).
 - Arquitectura simple: sin librerías extra, solo Recharts + React state.
 
 **Negativas / Riesgos:**
-- Ancho fijo en píxeles (`width={800}`) rompe responsive en móvil; mitigar con contenedor scrollable y breakpoint tablet/desktop.
+- Ancho en píxeles (dinámico) que crece con el volumen de datos; mitigado con tope (`MAX_CHART_WIDTH`).
 - Si los datos crecen indefinidamente, memoria; mitigar recorte a ventana (p. ej., últimas 24 h / 2880 puntos @ 30 s).
 
 **Neutrales / Seguimiento:**
@@ -367,10 +371,10 @@ Las gráficas de historial (potencia solar, SoC batería) usan Recharts `LineCha
 - Añadir test visual Cypress/Playwright para regression de scroll/flicker.
 
 #### Plan de implementación / Migración
-1. En `SolarChart.tsx`: wrap `LineChart` en `<div style={{ overflowX: 'auto', width: '100%' }}>` y set `width={800}` en `LineChart`.
-2. `XAxis` con `type="number"`, `dataKey="timestamp"`, `preserveDomain="show"`.
-3. `data` proviene de `useState` local; hook `useHistoricalData` devuelve array completo, el componente hace `setData(prev => [...prev, ...newPoints])` (dedupe por timestamp).
-4. `useHistoricalData` mantiene `endMs` dinámico (`Date.now()`) y `refetchInterval: 30000`; `queryKey` incluye solo `deviceId` y `range` (no `endMs`).
+1. En `SolarChart.tsx`: wrap `LineChart` en `<div style={{ overflowX: 'auto', width: '100%' }}>` y set `width` dinámico en `LineChart` (`Math.min(Math.max(len * 3, 800), 12000)`).
+2. `XAxis` con `type="number"`, `dataKey="timestamp"`, `domain={['dataMin', 'dataMax']}`.
+3. `data` proviene de `useState` local; hook `useHistoricalData` devuelve array completo, el componente hace merge con dedupe por timestamp.
+4. `useHistoricalData` mantiene `endMs` dinámico (`Date.now()`) y `refetchInterval: 30000`; `queryKey` incluye solo `deviceId` y `startMs` (no `endMs`).
 5. Migrar `BatteryChart.tsx` igual.
 6. Tests: typecheck, lint, visual check en desktop (≥1024px) y tablet (768-1023px).
 

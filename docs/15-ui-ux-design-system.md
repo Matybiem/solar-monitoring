@@ -209,6 +209,24 @@ Define el **lenguaje visual y componentes reutilizables** para coherencia, veloc
 
 ---
 
+### 4.5 Patrones de Gráficas / Visualizaciones (Recharts)
+
+**Objetivo:** Garantizar que las gráficas de historial (series temporales) no salten el scroll ni parpadeen al actualizar con nuevos datos en tiempo real.
+
+#### Reglas obligatorias al trabajar con Recharts en proyectos con datos en vivo:
+
+1. **Scroll horizontal en el eje X:** El `LineChart` se renderiza dentro de un contenedor con `overflow-x: auto`. El ancho del gráfico es dinámico: `Math.max(lanzamientoData.length * 3, 800)` (con tope `12000`), de modo que aparezca un scrollbar horizontal cuando los datos superan el ancho visible de la tarjeta.
+
+2. **Dominio del eje X al rango real de datos:** El `XAxis` se declara con `type="number"` y `dataKey="timestamp"`; se fija `domain={['dataMin', 'dataMax']}` para que Recharts use el rango real de los timestamps (en lugar del dominio por defecto `[0, 'auto']` que aplasta todos los puntos al extremo derecho del gráfico.
+
+3. **No saltar el scroll al actualizar:** El dominio fijo al rango real mantiene la posición visible al recibir nuevos datos. El `data` se actualiza en memoria local (`useState`) dentro del componente de la gráfica, sin desmontar, evitando estados intermedios "Cargando..." o pantallas en blanco entre actualizaciones.
+
+4. **Eliminar el flicker (parpadeo):** Los datos de historial se guardan en memoria local (`useState`) dentro del componente de la gráfica. El `data` se actualiza solo cuando llegan nuevos datos del hook, sin desmontar el gráfico, evitando estados intermedios "Cargando..." o pantallas en blanco entre actualizaciones.
+
+5. **RefetchInterval sincronizado con ventana dinámica:** El `endMs` de la ventana de consulta se actualiza periódicamente (cada 30s) para que la ventana de búsqueda siempre llegue hasta "ahora", y el `queryKey` de React Query no cambie innecesariamente entre polls (excluir `endMs` de la key).
+
+---
+
 ## 5. Accesibilidad (A11y) - Checklist Obligatorio
 
 | Criterio (WCAG 2.1 AA) | Implementación | Test |
