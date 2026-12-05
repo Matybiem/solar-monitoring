@@ -12,6 +12,10 @@ interface BatteryChartProps {
   endMs: number;
 }
 
+const MIN_CHART_WIDTH = 800;
+const PX_PER_POINT = 3;
+const MAX_CHART_WIDTH = 12000;
+
 export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
@@ -44,14 +48,27 @@ export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
     battery_current_mA: (t.battery_current ?? 0) * 1000,
   }));
 
+  // Ancho proporcional a la cantidad de datos para que siempre haya scroll horizontal
+  // cuando la serie supera el ancho visible de la tarjeta.
+  const chartWidth = Math.min(
+    Math.max(chartData.length * PX_PER_POINT, MIN_CHART_WIDTH),
+    MAX_CHART_WIDTH,
+  );
+
   return (
     <div style={{ overflowX: 'auto', width: '100%' }}>
-      <LineChart data={chartDataWithCurrent} width={800} height={300} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+      <LineChart
+        data={chartDataWithCurrent}
+        width={chartWidth}
+        height={300}
+        margin={{ top: 20, right: 30, left: 0, bottom: 0 }}
+      >
         <Legend verticalAlign="bottom" height={36} />
         <CartesianGrid strokeDasharray="3 3" />
         <XAxis
           type="number"
           dataKey="timestamp"
+          domain={['dataMin', 'dataMax']}
           name="Tiempo"
           tickFormatter={(value) => format(new Date(Number(value) * 1000), 'HH:mm')}
         />
