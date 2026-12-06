@@ -46,6 +46,7 @@ export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
     return <div className="h-64 flex items-center justify-center text-neutral-400">Sin datos históricos</div>;
   }
 
+  const xDomain = [Math.floor(startMs / 1000), Math.floor(endMs / 1000)];
   const chartDataWithCurrent = chartData.map((t) => ({
     ...t,
     battery_current_mA: (t.battery_current ?? 0) * 1000,
@@ -90,7 +91,7 @@ export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
           <XAxis
             type="number"
             dataKey="timestamp"
-            domain={['dataMin', 'dataMax']}
+            domain={xDomain}
             height={X_AXIS_HEIGHT}
             name="Tiempo"
             tickFormatter={(value) => format(new Date(Number(value) * 1000), 'HH:mm')}

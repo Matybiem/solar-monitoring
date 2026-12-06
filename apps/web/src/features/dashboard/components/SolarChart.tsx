@@ -51,6 +51,7 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
   const lastMs = (chartData[chartData.length - 1]?.timestamp ?? 0) * 1000;
   const spansMultipleDays = firstMs > 0 && new Date(firstMs).getDate() !== new Date(lastMs).getDate();
   const xTickFormat = spansMultipleDays ? 'dd/MM HH:mm' : 'HH:mm';
+  const xDomain = [Math.floor(startMs / 1000), Math.floor(endMs / 1000)];
 
   return (
     <div style={{ display: 'flex', width: '100%' }}>
@@ -86,7 +87,7 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
           <XAxis
             type="number"
             dataKey="timestamp"
-            domain={['dataMin', 'dataMax']}
+            domain={xDomain}
             height={X_AXIS_HEIGHT}
             name="Tiempo"
             tickFormatter={(value) => format(new Date(Number(value) * 1000), xTickFormat)}

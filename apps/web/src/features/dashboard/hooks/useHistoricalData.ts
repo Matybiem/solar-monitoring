@@ -13,7 +13,7 @@ export function useHistoricalData({
   deviceId,
   startMs,
   endMs,
-  limit = 1000,
+  limit = 2880, // 24 h a 30 s de polling (24 × 3600 ÷ 30 = 2880)
   enabled = true,
 }: UseHistoricalDataOptions) {
   return useQuery({
