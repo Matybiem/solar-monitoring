@@ -63,6 +63,10 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
   }
   const xDomain = [startSec, endSec];
 
+  // Corregir el signo: solar_power llega negativo por convención INA219;
+  // la generación solar se muestra positiva.
+  const chartDataWithSign = chartData.map((t) => ({ ...t, solar_power: -(t.solar_power ?? 0) }));
+
   return (
     <div style={{ display: 'flex', width: '100%' }}>
       {/* Eje Y fijo (no se desplaza) */}
@@ -70,7 +74,7 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
         <LineChart
           width={Y_AXIS_WIDTH}
           height={CHART_HEIGHT}
-          data={chartData}
+          data={chartDataWithSign}
           margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: X_AXIS_HEIGHT }}
         >
           <YAxis dataKey="solar_power" domain={['auto', 'max']} width={Y_AXIS_WIDTH} />
@@ -88,7 +92,7 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
       {/* Área desplazable horizontalmente (eje X) */}
       <div style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
         <LineChart
-          data={chartData}
+          data={chartDataWithSign}
           width={LINE_CHART_WIDTH}
           height={CHART_HEIGHT}
           margin={{ top: MARGIN_TOP, right: 30, left: 0, bottom: 0 }}
