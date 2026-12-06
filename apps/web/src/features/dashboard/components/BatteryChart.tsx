@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
 import type { Telemetry } from '@solar/firebase-types';
@@ -12,9 +12,12 @@ interface BatteryChartProps {
   endMs: number;
 }
 
-// Ancho fijo del gráfico > ancho típico de la columna (2/3 de pantalla) para forzar
-// scroll horizontal dentro del contenedor, sin empujar el layout de la página.
 const LINE_CHART_WIDTH = 1200;
+const CHART_HEIGHT = 300;
+const MARGIN_TOP = 20;
+const X_AXIS_HEIGHT = 30;
+const VOLTAGE_AXIS_WIDTH = 58;
+const CURRENT_AXIS_WIDTH = 64;
 
 export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
@@ -49,34 +52,82 @@ export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
   }));
 
   return (
-    <div style={{ overflowX: 'auto', width: '100%' }}>
-      <LineChart
-        data={chartDataWithCurrent}
-        width={LINE_CHART_WIDTH}
-        height={300}
-        margin={{ top: 20, right: 30, left: 0, bottom: 0 }}
-      >
-        <Legend verticalAlign="bottom" height={36} />
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis
-          type="number"
-          dataKey="timestamp"
-          domain={['dataMin', 'dataMax']}
-          name="Tiempo"
-          tickFormatter={(value) => format(new Date(Number(value) * 1000), 'HH:mm')}
-        />
-        <YAxis type="number" name="Voltaje (V)" tickFormatter={(value) => `${Number(value).toFixed(1)} V`} />
-        <YAxis
-          type="number"
-          name="Corriente (mA)"
-          orientation="right"
-          yAxisId="right"
-          tickFormatter={(value) => `${Number(value).toFixed(0)} mA`}
-        />
-        <Tooltip />
-        <Line type="monotone" dataKey="battery_voltage" stroke="#845EC2" activeDot={{ r: 8 }} />
-        <Line type="monotone" dataKey="battery_current_mA" stroke="#38BDF8" activeDot={{ r: 8 }} yAxisId="right" />
-      </LineChart>
+    <div style={{ display: 'flex', width: '100%' }}>
+      {/* Eje Y izquierdo fijo: Voltaje */}
+      <div style={{ flexShrink: 0 }}>
+        <LineChart
+          width={VOLTAGE_AXIS_WIDTH}
+          height={CHART_HEIGHT}
+          data={chartDataWithCurrent}
+          margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: X_AXIS_HEIGHT }}
+        >
+          <YAxis
+            yAxisId="left"
+            dataKey="battery_voltage"
+            width={VOLTAGE_AXIS_WIDTH}
+            tickFormatter={(value) => `${Number(value).toFixed(1)} V`}
+          />
+          <Line
+            yAxisId="left"
+            dataKey="battery_voltage"
+            stroke="transparent"
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </div>
+
+      {/* Área central desplazable (eje X) */}
+      <div style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+        <LineChart
+          data={chartDataWithCurrent}
+          width={LINE_CHART_WIDTH}
+          height={CHART_HEIGHT}
+          margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: 0 }}
+        >
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis
+            type="number"
+            dataKey="timestamp"
+            domain={['dataMin', 'dataMax']}
+            height={X_AXIS_HEIGHT}
+            name="Tiempo"
+            tickFormatter={(value) => format(new Date(Number(value) * 1000), 'HH:mm')}
+          />
+          <YAxis yAxisId="left" hide width={0} />
+          <YAxis yAxisId="right" orientation="right" hide width={0} />
+          <Tooltip />
+          <Line type="monotone" yAxisId="left" dataKey="battery_voltage" stroke="#845EC2" activeDot={{ r: 8 }} />
+          <Line type="monotone" yAxisId="right" dataKey="battery_current_mA" stroke="#38BDF8" activeDot={{ r: 8 }} />
+        </LineChart>
+      </div>
+
+      {/* Eje Y derecho fijo: Corriente */}
+      <div style={{ flexShrink: 0 }}>
+        <LineChart
+          width={CURRENT_AXIS_WIDTH}
+          height={CHART_HEIGHT}
+          data={chartDataWithCurrent}
+          margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: X_AXIS_HEIGHT }}
+        >
+          <YAxis
+            yAxisId="right"
+            orientation="right"
+            dataKey="battery_current_mA"
+            width={CURRENT_AXIS_WIDTH}
+            tickFormatter={(value) => `${Number(value).toFixed(0)} mA`}
+          />
+          <Line
+            yAxisId="right"
+            dataKey="battery_current_mA"
+            stroke="transparent"
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </div>
     </div>
   );
 }

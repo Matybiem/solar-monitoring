@@ -215,13 +215,13 @@ Define el **lenguaje visual y componentes reutilizables** para coherencia, veloc
 
 #### Reglas obligatorias al trabajar con Recharts en proyectos con datos en vivo:
 
-1. **Scroll horizontal en el eje X:** El `LineChart` se renderiza dentro de un contenedor con `overflow-x: auto`. El ancho del gráfico es fijo (`LINE_CHART_WIDTH = 1200`), lo que garantiza que el scrollbar horizontal aparezca dentro de la tarjeta cuando el contenido gráfico supera el ancho de la columna (2/3 de pantalla), sin afectar el layout general de la página.
+1. **Eje Y fijo + área X desplazable:** El gráfico se compone de **dos** `LineChart` en un `display: flex`. El de la izquierda (ancho fijo ~60px) renderiza solo el `YAxis` (y una `<Line>` transparente para que el dominio coincida) y **no se desplaza**. El de la derecha renderiza el área de trazado dentro de `overflow-x: auto` y es el único que scrollea horizontalmente. En gráficas con doble eje Y (p. ej. batería voltaje+corriente) se usan **tres** columnas: eje Y izquierdo fijo, área central desplazable, eje Y derecho fijo. El ancho del `LineChart` desplazable es fijo (`LINE_CHART_WIDTH = 1200`).
 
-2. **Dominio del eje X al rango real de datos:** El `XAxis` se declara con `type="number"` y `dataKey="timestamp"`; se fija `domain={['dataMin', 'dataMax']}` para que Recharts use el rango real de los timestamps (en lugar del dominio por defecto `[0, 'auto']` que aplasta todos los puntos al extremo derecho del gráfico.
+2. **Alineación vertical de los ejes:** Todos los `LineChart` comparten `CHART_HEIGHT` y `margin.top`. El área desplazable incluye el `XAxis` (alto `X_AXIS_HEIGHT = 30`); los ejes Y fijos compensan con `margin.bottom = X_AXIS_HEIGHT` y sin `XAxis`, de modo que el área de trazado (offset superior/alto) coincide y las marcas del eje Y quedan alineadas con la cuadrícula.
 
-3. **No saltar el scroll al actualizar:** El dominio fijo al rango real mantiene la posición visible al recibir nuevos datos. El `data` se actualiza en memoria local (`useState`) dentro del componente de la gráfica, sin desmontar, evitando estados intermedios "Cargando..." o pantallas en blanco entre actualizaciones.
+3. **Dominio del eje X al rango real de datos:** El `XAxis` se declara con `type="number"`, `dataKey="timestamp"` y `domain={['dataMin', 'dataMax']}` para usar el rango real de los timestamps (en lugar del dominio por defecto `[0, 'auto']` que aplasta todos los puntos al extremo derecho). Los ejes Y fijos usan `dataKey` del campo correspondiente y el mismo `domain` que el eje Y oculto del gráfico desplazable para que coincidan.
 
-4. **Eliminar el flicker (parpadeo):** Los datos de historial se guardan en memoria local (`useState`) dentro del componente de la gráfica. El `data` se actualiza solo cuando llegan nuevos datos del hook, sin desmontar el gráfico, evitando estados intermedios "Cargando..." o pantallas en blanco entre actualizaciones.
+4. **No saltar el scroll al actualizar:** El dominio fijo al rango real mantiene la posición visible al recibir nuevos datos. El `data` se actualiza en memoria local (`useState`) dentro del componente de la gráfica, sin desmontar, evitando estados intermedios "Cargando..." o pantallas en blanco entre actualizaciones.
 
 5. **RefetchInterval sincronizado con ventana dinámica:** El `endMs` de la ventana de consulta se actualiza periódicamente (cada 30s) para que la ventana de búsqueda siempre llegue hasta "ahora", y el `queryKey` de React Query no cambie innecesariamente entre polls (excluir `endMs` de la key).
 
