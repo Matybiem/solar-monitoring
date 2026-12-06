@@ -46,7 +46,21 @@ export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
     return <div className="chart-placeholder">Sin datos históricos</div>;
   }
 
-  const xDomain = [Math.floor(startMs / 1000), Math.floor(endMs / 1000)];
+  const firstMs = (chartData[0]?.timestamp ?? 0) * 1000;
+  const lastMs = (chartData[chartData.length - 1]?.timestamp ?? 0) * 1000;
+  const spansMultipleDays = firstMs > 0 && new Date(firstMs).getDate() !== new Date(lastMs).getDate();
+  const xTickFormat = spansMultipleDays ? 'dd/MM HH:mm' : 'HH:mm';
+
+  // Ticks del eje X cada 5 minutos, alineados a la hora (00:00, 00:05, 00:10...)
+  const tickIntervalSec = 5 * 60;
+  const startSec = Math.floor(startMs / 1000);
+  const endSec = Math.floor(endMs / 1000);
+  const hourStartSec = Math.floor(startSec / 3600) * 3600;
+  const xTicks: number[] = [];
+  for (let v = hourStartSec; v <= endSec; v += tickIntervalSec) {
+    if (v >= startSec) xTicks.push(v);
+  }
+  const xDomain = [startSec, endSec];
   const chartDataWithCurrent = chartData.map((t) => ({
     ...t,
     battery_current_mA: (t.battery_current ?? 0) * 1000,
@@ -92,9 +106,10 @@ export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
             type="number"
             dataKey="timestamp"
             domain={xDomain}
+            ticks={xTicks}
             height={X_AXIS_HEIGHT}
             name="Tiempo"
-            tickFormatter={(value) => format(new Date(Number(value) * 1000), 'HH:mm')}
+            tickFormatter={(value) => format(new Date(Number(value) * 1000), xTickFormat)}
           />
           <YAxis yAxisId="left" hide width={0} />
           <YAxis yAxisId="right" orientation="right" hide width={0} />

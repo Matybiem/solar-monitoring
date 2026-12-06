@@ -51,7 +51,17 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
   const lastMs = (chartData[chartData.length - 1]?.timestamp ?? 0) * 1000;
   const spansMultipleDays = firstMs > 0 && new Date(firstMs).getDate() !== new Date(lastMs).getDate();
   const xTickFormat = spansMultipleDays ? 'dd/MM HH:mm' : 'HH:mm';
-  const xDomain = [Math.floor(startMs / 1000), Math.floor(endMs / 1000)];
+
+  // Ticks del eje X cada 5 minutos, alineados a la hora (00:00, 00:05, 00:10...)
+  const tickIntervalSec = 5 * 60;
+  const startSec = Math.floor(startMs / 1000);
+  const endSec = Math.floor(endMs / 1000);
+  const hourStartSec = Math.floor(startSec / 3600) * 3600;
+  const xTicks: number[] = [];
+  for (let v = hourStartSec; v <= endSec; v += tickIntervalSec) {
+    if (v >= startSec) xTicks.push(v);
+  }
+  const xDomain = [startSec, endSec];
 
   return (
     <div style={{ display: 'flex', width: '100%' }}>
@@ -88,6 +98,7 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
             type="number"
             dataKey="timestamp"
             domain={xDomain}
+            ticks={xTicks}
             height={X_AXIS_HEIGHT}
             name="Tiempo"
             tickFormatter={(value) => format(new Date(Number(value) * 1000), xTickFormat)}
