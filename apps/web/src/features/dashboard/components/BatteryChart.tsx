@@ -10,16 +10,18 @@ interface BatteryChartProps {
   startMs: number;
   /** End time in epoch milliseconds */
   endMs: number;
+  /** Si se muestran los puntos de datos en las líneas */
+  showDots?: boolean;
 }
 
-const LINE_CHART_WIDTH = 1200;
+const LINE_CHART_WIDTH = 15000;
 const CHART_HEIGHT = 300;
 const MARGIN_TOP = 20;
 const X_AXIS_HEIGHT = 30;
 const VOLTAGE_AXIS_WIDTH = 58;
 const CURRENT_AXIS_WIDTH = 64;
 
-export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
+export function BatteryChart({ deviceId, startMs, endMs, showDots = true }: BatteryChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
@@ -114,8 +116,8 @@ export function BatteryChart({ deviceId, startMs, endMs }: BatteryChartProps) {
           <YAxis yAxisId="left" hide width={0} />
           <YAxis yAxisId="right" orientation="right" hide width={0} />
           <Tooltip />
-          <Line type="monotone" yAxisId="left" dataKey="battery_voltage" stroke="#845EC2" activeDot={{ r: 8 }} />
-          <Line type="monotone" yAxisId="right" dataKey="battery_current_mA" stroke="#38BDF8" activeDot={{ r: 8 }} />
+          <Line type="monotone" yAxisId="left" dataKey="battery_voltage" stroke="#845EC2" dot={showDots} activeDot={showDots ? { r: 8 } : false} />
+          <Line type="monotone" yAxisId="right" dataKey="battery_current_mA" stroke="#38BDF8" dot={showDots} activeDot={showDots ? { r: 8 } : false} />
         </LineChart>
       </div>
 

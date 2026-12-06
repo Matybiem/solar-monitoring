@@ -10,17 +10,19 @@ interface SolarChartProps {
   startMs: number;
   /** End time in epoch milliseconds */
   endMs: number;
+  /** Si se muestran los puntos de datos en la línea */
+  showDots?: boolean;
 }
 
 // Ancho fijo del gráfico > ancho típico de la columna (2/3 de pantalla) para forzar
 // scroll horizontal dentro del contenedor, sin empujar el layout de la página.
-const LINE_CHART_WIDTH = 1200;
+const LINE_CHART_WIDTH = 20000;
 const CHART_HEIGHT = 300;
 const MARGIN_TOP = 20;
 const X_AXIS_HEIGHT = 30;
 const Y_AXIS_WIDTH = 60;
 
-export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
+export function SolarChart({ deviceId, startMs, endMs, showDots = true }: SolarChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
@@ -111,7 +113,7 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
           <Tooltip
             labelFormatter={(value) => format(new Date(Number(value) * 1000), 'dd/MM/yyyy HH:mm')}
           />
-          <Line type="monotone" dataKey="solar_power" stroke="#845EC2" activeDot={{ r: 8 }} />
+          <Line type="monotone" dataKey="solar_power" stroke="#845EC2" dot={showDots} activeDot={showDots ? { r: 8 } : false} />
         </LineChart>
       </div>
     </div>

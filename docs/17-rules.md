@@ -1,6 +1,6 @@
 # Reglas del Proyecto / Project Rules
 
-**Propósito:** Definir estándares y restricciones permanentes sobre cómo trabajar en este proyecto Solar Monitoring. Una rule es un contexto normativo ("qué estándares respetar siempre o al tocar ciertos archivos"), a diferencia de una skill que es un procedimiento bajo demanda.
+**Propósito:** Definir estándares y restricciones permanentes sobre cómo trabajar en desarrollo con agentes IA de forma general. Una rule es un contexto normativo ("qué estándares respetar siempre o al tocar ciertos archivos"), a diferencia de una skill que es un procedimiento bajo demanda.
 
 ---
 
@@ -146,14 +146,3 @@ Las ramas se nombran con el formato `tipo/<descripcion-en-kebab-case>`:
 
 ---
 
-### Estado actual de la rama
-
-- **Rama activa:** `feature/firmware-wifi`
-- **Último commit:** `970e3fd` — `feat: add INA219 CONFIG register write + error propagation; update docs with 12V wiring diagrams and GND correction`
-- **Push:** `origin/feature/firmware-wifi` (trackeando)
-- **PR abierto en:** https://github.com/Matybiem/solar-monitoring/pull/new/feature/firmware-wifi
-- **Cambios sin commit:** 12 archivos modificados (refactor de clases semánticas + corrección de signo solar_power)
-
-### Consulta antes de proceder
-
-Cualquier operación que involucre los puntos **1** o **2** de esta regla requiere confirmación del administrador (el usuario dueño del proyecto). No proceder sin respuesta afirmativa explícita.

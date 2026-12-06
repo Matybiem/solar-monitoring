@@ -23,6 +23,7 @@ export function DashboardPage() {
 
   const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery'>('solar');
   const [viewMode, setViewMode] = useState<'all' | 'single'>('all');
+  const [showPoints, setShowPoints] = useState(true);
 
   if (loading) {
     return (
@@ -112,17 +113,31 @@ export function DashboardPage() {
                   <div className="stat-card-header">
                     <span className="card-title-inline">Generación Solar - Tiempo Real</span>
                     <span className="badge badge-success">En vivo</span>
+                    <button
+                      type="button"
+                      className="chart-toggle"
+                      onClick={() => setShowPoints((prev) => !prev)}
+                    >
+                      {showPoints ? 'Puntos: ON' : 'Puntos: OFF'}
+                    </button>
                     <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                   </div>
-                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
                 </div>
                 <div className="metric-card">
                   <div className="stat-card-header">
                     <span className="card-title-inline">Batería - Registro Histórico</span>
                     <span className="badge badge-success">En vivo</span>
+                    <button
+                      type="button"
+                      className="chart-toggle"
+                      onClick={() => setShowPoints((prev) => !prev)}
+                    >
+                      {showPoints ? 'Puntos: ON' : 'Puntos: OFF'}
+                    </button>
                     <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                   </div>
-                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
                 </div>
               </>
             ) : (
@@ -132,12 +147,19 @@ export function DashboardPage() {
                     {selectedMetric === 'solar' ? 'Generación Solar - Tiempo Real' : 'Batería - Registro Histórico'}
                   </span>
                   <span className="badge badge-success">En vivo</span>
+                  <button
+                    type="button"
+                    className="chart-toggle"
+                    onClick={() => setShowPoints((prev) => !prev)}
+                  >
+                    {showPoints ? 'Puntos: ON' : 'Puntos: OFF'}
+                  </button>
                   <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                 </div>
                 {selectedMetric === 'solar' ? (
-                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
                 ) : (
-                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
+                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
                 )}
               </div>
             )}
