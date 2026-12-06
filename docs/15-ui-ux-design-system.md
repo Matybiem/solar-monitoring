@@ -215,7 +215,7 @@ Define el **lenguaje visual y componentes reutilizables** para coherencia, veloc
 
 #### Reglas obligatorias al trabajar con Recharts en proyectos con datos en vivo:
 
-1. **Scroll horizontal en el eje X:** El `LineChart` se renderiza dentro de un contenedor con `overflow-x: auto`. El ancho del gráfico es dinámico: `Math.max(lanzamientoData.length * 3, 800)` (con tope `12000`), de modo que aparezca un scrollbar horizontal cuando los datos superan el ancho visible de la tarjeta.
+1. **Scroll horizontal en el eje X:** El `LineChart` se renderiza dentro de un contenedor con `overflow-x: auto`. El ancho del gráfico es fijo (`LINE_CHART_WIDTH = 1200`), lo que garantiza que el scrollbar horizontal aparezca dentro de la tarjeta cuando el contenido gráfico supera el ancho de la columna (2/3 de pantalla), sin afectar el layout general de la página.
 
 2. **Dominio del eje X al rango real de datos:** El `XAxis` se declara con `type="number"` y `dataKey="timestamp"`; se fija `domain={['dataMin', 'dataMax']}` para que Recharts use el rango real de los timestamps (en lugar del dominio por defecto `[0, 'auto']` que aplasta todos los puntos al extremo derecho del gráfico.
 

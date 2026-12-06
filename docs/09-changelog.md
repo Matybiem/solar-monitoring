@@ -47,7 +47,7 @@ Historial cronológico de cambios notables para **usuarios y desarrolladores**. 
 - Diagrama de sistema actualizado con hardware vigente (12V LiFePO₄, INA219 battery 0x41) en `docs/06-firmware-design.md` §13.7
 - Diagrama de cableado eléctrico — batería 12V, solar charge controller, conexiones (masa común) en `docs/06-firmware-design.md` §13.8
 - Corrección de diseño GND: GND INA219/ESP32 → BAT− obligatorio; caso USB controller documentado como acoplamiento parasit (§13.7, §13.8)
-- **Reglas de comportamiento de gráficas Recharts (ADR-015):** Scroll horizontal con contenedor `overflow-x: auto` + ancho dinámico, `XAxis` con `type="number"`, `dataKey="timestamp"` y `domain={['dataMin','dataMax']}`, y caching local de datos en `useState` para evitar flicker al actualizar.
+- **Reglas de comportamiento de gráficas Recharts (ADR-015):** Scroll horizontal con contenedor `overflow-x: auto` + `LINE_CHART_WIDTH = 1200` fijo, `XAxis` con `type="number"`, `dataKey="timestamp"` y `domain={['dataMin','dataMax']}`, y caching local de datos en `useState` para evitar flicker al actualizar.
 
 ### Changed
 - 
