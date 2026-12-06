@@ -109,9 +109,9 @@ export function DashboardPage() {
         </div>
 
         {/* Fila 2: 2 columnas (2fr + 1fr), cada una con filas independientes */}
-        <div className="grid grid-cols-[2fr_1fr] gap-6 h-full min-h-0">
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 h-full min-h-0">
           {/* Columna 1 (2fr): Gráficas */}
-          <div className="grid grid-rows-auto gap-4">
+          <div className="grid grid-rows-auto gap-4 min-w-0">
             {viewMode === 'all' ? (
               <>
                 <div className="metric-card">
@@ -150,7 +150,7 @@ export function DashboardPage() {
           </div>
 
           {/* Columna 2 (1fr): metric-card (formato actual) */}
-          <div className="grid grid-rows-auto gap-4">
+          <div className="grid grid-rows-auto gap-4 min-w-0">
             <div className="metric-card">
               <h3 className="card-title">Estado del Sistema</h3>
               <div className="status-list">
