@@ -8,7 +8,7 @@ export function DeviceStatusPage() {
   if (loading) {
     return (
       <div className="loading-screen">
-        <span className="status-label">Cargando estado del dispositivo...</span>
+        <span className="loading-message">Cargando estado del dispositivo...</span>
       </div>
     );
   }
@@ -16,7 +16,7 @@ export function DeviceStatusPage() {
   if (error) {
     return (
       <div className="loading-screen">
-        <span className="text-rose-600">Error al cargar estado: {error}</span>
+        <span className="error-message">Error al cargar estado: {error}</span>
       </div>
     );
   }

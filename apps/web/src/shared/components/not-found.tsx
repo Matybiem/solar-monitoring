@@ -5,7 +5,7 @@ export function NotFoundPage() {
       <p className="error-subtitle">Página no encontrada</p>
       <button
         onClick={() => window.location.href = '/'}
-        className="mt-6 btn-primary"
+        className="empty-state-action btn-primary"
       >
         Volver al inicio
       </button>

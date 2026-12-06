@@ -40,11 +40,11 @@ export function SolarChart({ deviceId, startMs, endMs }: SolarChartProps) {
   }, [fetchedData]);
 
   if (isLoading && chartData.length === 0) {
-    return <div className="h-64 flex items-center justify-center text-neutral-400">Cargando...</div>;
+    return <div className="chart-placeholder">Cargando...</div>;
   }
 
   if (isError && chartData.length === 0) {
-    return <div className="h-64 flex items-center justify-center text-neutral-400">Sin datos históricos</div>;
+    return <div className="chart-placeholder">Sin datos históricos</div>;
   }
 
   const firstMs = (chartData[0]?.timestamp ?? 0) * 1000;

@@ -7,8 +7,8 @@ export function SettingsPage() {
       <PageHeader title="Configuración" subtitle="Ajustes del sistema y preferencias" />
       
       <div className="card-grid">
-        <nav className="lg:col-span-1">
-          <div className="metric-card p-4">
+        <nav className="settings-nav-col">
+          <div className="metric-card">
             <div className="settings-nav-list">
               <button className="settings-nav-item">
                 <SettingsIcon className="settings-nav-icon" /> General
@@ -26,7 +26,7 @@ export function SettingsPage() {
           </div>
         </nav>
 
-        <div className="lg:col-span-2">
+        <div className="settings-content-col">
           <div className="metric-card">
             <h3 className="section-title">Configuración General</h3>
             <div className="form-stack">

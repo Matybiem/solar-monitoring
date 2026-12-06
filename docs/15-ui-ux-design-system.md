@@ -219,7 +219,7 @@ Define el **lenguaje visual y componentes reutilizables** para coherencia, veloc
 
 2. **Alineación vertical de los ejes:** Todos los `LineChart` comparten `CHART_HEIGHT` y `margin.top`. El área desplazable incluye el `XAxis` (alto `X_AXIS_HEIGHT = 30`); los ejes Y fijos compensan con `margin.bottom = X_AXIS_HEIGHT` y sin `XAxis`, de modo que el área de trazado (offset superior/alto) coincide y las marcas del eje Y quedan alineadas con la cuadrícula.
 
-3. **Dominio del eje X al rango real de datos:** El `XAxis` se declara con `type="number"`, `dataKey="timestamp"` y `domain={['dataMin', 'dataMax']}` para usar el rango real de los timestamps (en lugar del dominio por defecto `[0, 'auto']` que aplasta todos los puntos al extremo derecho). Los ejes Y fijos usan `dataKey` del campo correspondiente y el mismo `domain` que el eje Y oculto del gráfico desplazable para que coincidan.
+3. **Dominio del eje X a la ventana de 24 h:** El `XAxis` se declara con `type="number"` y `dataKey="timestamp"` y su dominio se fija como `domain={[startMs / 1000, endMs / 1000]}` (en segundos), de modo que el eje X siempre abarque exactamente las últimas 24 h. Esto garantiza al usuario que el eje representa la ventana temporal completa, aunque el número de puntos fetchados varé (por defecto `limit = 2880` para 24 h a 30 s de polling).
 
 4. **No saltar el scroll al actualizar:** El dominio fijo al rango real mantiene la posición visible al recibir nuevos datos. El `data` se actualiza en memoria local (`useState`) dentro del componente de la gráfica, sin desmontar, evitando estados intermedios "Cargando..." o pantallas en blanco entre actualizaciones.
 

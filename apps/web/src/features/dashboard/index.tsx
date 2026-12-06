@@ -27,7 +27,7 @@ export function DashboardPage() {
   if (loading) {
     return (
       <div className="loading-screen">
-        <span className="text-neutral-600">Cargando datos de telemetría...</span>
+        <span className="loading-message">Cargando datos de telemetría...</span>
       </div>
     );
   }
@@ -35,7 +35,7 @@ export function DashboardPage() {
   if (error) {
     return (
       <div className="loading-screen">
-        <span className="text-rose-600">Error al cargar telemetría: {error}</span>
+        <span className="error-message">Error al cargar telemetría: {error}</span>
       </div>
     );
   }
@@ -43,7 +43,7 @@ export function DashboardPage() {
   if (!telemetry) {
     return (
       <div className="loading-screen">
-        <span className="text-neutral-600">Sin datos de telemetría disponibles</span>
+        <span className="loading-message">Sin datos de telemetría disponibles</span>
       </div>
     );
   }
@@ -57,7 +57,7 @@ export function DashboardPage() {
     <div className="relative">
       <button
         type="button"
-        className="fixed top-4 right-4 z-10 px-3 py-1.5 text-xs font-medium rounded-lg bg-neutral-100 text-neutral-700 border border-neutral-300 hover:bg-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors"
+        className="view-toggle"
         onClick={() => setViewMode(prev => prev === 'all' ? 'single' : 'all')}
         aria-pressed={viewMode === 'single'}
         title={viewMode === 'all' ? 'Ver un gráfico' : 'Ver todos los gráficos'}
@@ -112,7 +112,7 @@ export function DashboardPage() {
                   <div className="stat-card-header">
                     <span className="card-title-inline">Generación Solar - Tiempo Real</span>
                     <span className="badge badge-success">En vivo</span>
-                    <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                    <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                   </div>
                   <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
                 </div>
@@ -120,7 +120,7 @@ export function DashboardPage() {
                   <div className="stat-card-header">
                     <span className="card-title-inline">Batería - Registro Histórico</span>
                     <span className="badge badge-success">En vivo</span>
-                    <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                    <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                   </div>
                   <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
                 </div>
@@ -132,7 +132,7 @@ export function DashboardPage() {
                     {selectedMetric === 'solar' ? 'Generación Solar - Tiempo Real' : 'Batería - Registro Histórico'}
                   </span>
                   <span className="badge badge-success">En vivo</span>
-                  <span className="text-neutral-500 text-xs ml-2">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                  <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                 </div>
                 {selectedMetric === 'solar' ? (
                   <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} />
@@ -150,7 +150,7 @@ export function DashboardPage() {
               <div className="status-list">
                 <div className="status-row">
                   <div className="status-row-inner">
-                    <Wifi className="status-icon text-blue-500" />
+                    <Wifi className="status-icon status-icon-blue" />
                     <span>Wi-Fi</span>
                   </div>
                   <span className={`status-badge ${isOnline ? 'status-badge-success' : 'status-badge-danger'}`}>
@@ -159,21 +159,21 @@ export function DashboardPage() {
                 </div>
                 <div className="status-row">
                   <div className="status-row-inner">
-                    <Battery className="status-icon text-green-500" />
+                    <Battery className="status-icon status-icon-green" />
                     <span>Batería</span>
                   </div>
                   <span className="status-value">{soc}%</span>
                 </div>
                 <div className="status-row">
                   <div className="status-row-inner">
-                    <Cloud className="status-icon text-indigo-500" />
+                    <Cloud className="status-icon status-icon-indigo" />
                     <span>Nube</span>
                   </div>
                   <span className="status-badge status-badge-success">Sincronizado</span>
                 </div>
                 <div className="status-row">
                   <div className="status-row-inner">
-                    <AlertCircle className="status-icon text-neutral-400" />
+                    <AlertCircle className="status-icon status-icon-neutral" />
                     <span>Alertas activas</span>
                   </div>
                   <span className="status-badge status-badge-neutral">0</span>
