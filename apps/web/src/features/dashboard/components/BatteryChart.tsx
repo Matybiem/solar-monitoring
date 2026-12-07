@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
@@ -29,8 +29,6 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = true }: Batt
   });
 
   const [chartData, setChartData] = useState<Telemetry[]>([]);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const hasAutoScrolled = useRef(false);
 
   useEffect(() => {
     if (!fetchedData || fetchedData.length === 0) return;
@@ -41,17 +39,6 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = true }: Batt
       return Array.from(prevMap.values()).sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
     });
   }, [fetchedData]);
-
-  // Desplazar al final (último dato) solo en la carga/recarga inicial, una vez.
-  useEffect(() => {
-    if (hasAutoScrolled.current) return;
-    if (chartData.length === 0) return;
-    const el = scrollRef.current;
-    if (el) {
-      el.scrollLeft = el.scrollWidth;
-      hasAutoScrolled.current = true;
-    }
-  }, [chartData]);
 
   if (isLoading && chartData.length === 0) {
     return <div className="chart-placeholder">Cargando...</div>;
@@ -109,7 +96,7 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = true }: Batt
       </div>
 
       {/* Área central desplazable (eje X) */}
-      <div ref={scrollRef} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+      <div style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
         <LineChart
           data={chartDataWithCurrent}
           width={LINE_CHART_WIDTH}
