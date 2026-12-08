@@ -24,7 +24,7 @@ export function DashboardPage() {
   const startMs = endMs - 24 * 60 * 60 * 1000;
 
   const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery'>('solar');
-  const [viewMode, setViewMode] = useState<'all' | 'single'>('all');
+  const [viewMode, setViewMode] = useState<'all' | 'single'>('single');
   const [showPoints, setShowPoints] = useState(true);
 
   if (loading) {
@@ -105,9 +105,9 @@ export function DashboardPage() {
           if (alternar()) setViewMode((prev) => (prev === 'all' ? 'single' : 'all'));
         }}
         aria-pressed={viewMode === 'single'}
-        title={viewMode === 'all' ? 'Ver un gráfico' : 'Ver todos los gráficos'}
+        title={viewMode === 'all' ? 'Ver todos los gráficos' : 'Ver un gráfico'}
       >
-        {viewMode === 'all' ? 'Ver Uno' : 'Ver Todos'}
+        {viewMode === 'all' ? 'Ver Todos' : 'Ver Uno'}
       </button>
 
       {/* content-panel: 2 filas */}
