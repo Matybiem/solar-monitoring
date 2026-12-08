@@ -121,7 +121,7 @@ export function DashboardPage() {
 
         {/* Fila 2: 2 columnas (2fr + 1fr) cuando la columna 2 tiene contenido (tarjetas
             apiladas); vacía, se contrae y los gráficos ocupan todo el ancho */}
-        <div className={`grid ${apilado ? 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'} gap-6 h-full min-h-0`}>
+        <div className={`grid ${apilado ? 'grid-cols-[minmax(0,2.5fr)_minmax(0,0.5fr)]' : 'grid-cols-[minmax(0,1fr)]'} gap-6 h-full min-h-0`}>
           {/* Columna 1 (2fr): Gráficas */}
           <div className="grid grid-rows-auto gap-4 min-w-0">
             {viewMode === 'all' ? (
@@ -185,7 +185,7 @@ export function DashboardPage() {
           {/* Columna 2 (1fr): visible solo con contenido (tarjetas apiladas); si se
               descomenta la metric-card "Estado del Sistema", mostrarla sin apilar también */}
           {apilado && (
-            <div className="grid grid-rows-auto gap-4 min-w-0">
+            <div className="grid grid-rows-auto gap-4 min-w-0 sticky top-16 self-start">
             {/*<div className="metric-card">
               <h3 className="card-title">Estado del Sistema</h3>
               <div className="status-list">
