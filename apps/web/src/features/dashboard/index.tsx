@@ -2,12 +2,14 @@ import { StatCard } from '@/shared/components/layout';
 import { useTelemetry } from '@/shared/lib';
 import { SolarChart } from '@/features/dashboard/components/SolarChart';
 import { BatteryChart } from '@/features/dashboard/components/BatteryChart';
+import { useTrenTarjetas } from '@/features/dashboard/hooks/useTrenTarjetas';
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { Wifi, Battery, Cloud, AlertCircle } from 'lucide-react';
 
 export function DashboardPage() {
   const { telemetry, loading, error, isOnline } = useTelemetry();
+  const { apilado, alternar, filaRef, stackRef } = useTrenTarjetas();
 
   // Rango de historial para las gráficas: ventana móvil de las últimas 24 horas
   const [endMs, setEndMs] = useState(Date.now());
@@ -54,6 +56,50 @@ export function DashboardPage() {
   const rssi = telemetry.rssi ?? -100;
   const lastUpdate = new Date(telemetry.timestamp * 1000).toLocaleTimeString();
 
+  const tarjetas = (
+    <>
+      <div data-tarjeta-tren>
+        <StatCard
+          title="Generación Solar"
+          value={(-solarPower).toFixed(1)}
+          unit="kW"
+          trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
+          status={solarPower < 0 ? 'good' : 'neutral'}
+          onClick={() => setSelectedMetric('solar')}
+          selected={selectedMetric === 'solar'}
+        />
+      </div>
+      <div data-tarjeta-tren>
+        <StatCard
+          title="Batería"
+          value={soc}
+          unit="%"
+          trend="Estable"
+          status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
+          onClick={() => setSelectedMetric('battery')}
+          selected={selectedMetric === 'battery'}
+        />
+      </div>
+      <div data-tarjeta-tren>
+        <StatCard
+          title="Dispositivo"
+          value={isOnline ? 'Online' : 'Offline'}
+          trend={"Último: " + lastUpdate}
+          status={isOnline ? 'good' : 'warning'}
+        />
+      </div>
+      <div data-tarjeta-tren>
+        <StatCard
+          title="Señal Wi-Fi"
+          value={isOnline ? rssi.toString() : '0'}
+          unit="dBm"
+          trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
+          status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
+        />
+      </div>
+    </>
+  );
+
   return (
     <div className="relative">
       <button
@@ -68,40 +114,12 @@ export function DashboardPage() {
 
       {/* content-panel: 2 filas */}
       <div className="grid grid-rows-[auto_1fr] gap-6 h-full">
-        {/* Fila 1: stat-cards (4 tarjetas resumen) */}
-        <div className="stat-grid">
-          <StatCard
-            title="Generación Solar"
-            value={(-solarPower).toFixed(1)}
-            unit="kW"
-            trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
-            status={solarPower < 0 ? 'good' : 'neutral'}
-            onClick={() => setSelectedMetric('solar')}
-            selected={selectedMetric === 'solar'}
-          />
-          <StatCard
-            title="Batería"
-            value={soc}
-            unit="%"
-            trend="Estable"
-            status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
-            onClick={() => setSelectedMetric('battery')}
-            selected={selectedMetric === 'battery'}
-          />
-          <StatCard
-            title="Dispositivo"
-            value={isOnline ? 'Online' : 'Offline'}
-            trend={"Último: " + lastUpdate}
-            status={isOnline ? 'good' : 'warning'}
-          />
-          <StatCard
-            title="Señal Wi-Fi"
-            value={isOnline ? rssi.toString() : '0'}
-            unit="dBm"
-            trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
-            status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
-          />
-        </div>
+        {/* Fila 1: stat-cards (4 tarjetas resumen) — se oculta cuando están apiladas */}
+        {!apilado && (
+          <div ref={filaRef} className="stat-grid">
+            {tarjetas}
+          </div>
+        )}
 
         {/* Fila 2: 2 columnas (2fr + 1fr), cada una con filas independientes */}
         <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 h-full min-h-0">
@@ -201,7 +219,22 @@ export function DashboardPage() {
                   <span className="status-badge status-badge-neutral">0</span>
                 </div>
               </div>
+              <div className="text-right mt-2.5">
+                <button
+                  type="button"
+                  onClick={alternar}
+                  className="view-all-btn"
+                >
+                  {apilado ? 'Ver Uno ▴' : 'Ver Todos ▾'}
+                </button>
+              </div>
             </div>
+
+            {apilado && (
+              <div ref={stackRef} className="flex flex-col gap-4">
+                {tarjetas}
+              </div>
+            )}
           </div>
         </div>
       </div>
