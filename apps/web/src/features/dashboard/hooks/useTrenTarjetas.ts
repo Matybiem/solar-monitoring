@@ -36,18 +36,19 @@ export function useTrenTarjetas() {
   const rectsIniciales = useRef<DOMRect[] | null>(null);
   const animaciones = useRef<Animation[]>([]);
 
-  const alternar = useCallback(() => {
+  const alternar = useCallback((): boolean => {
     // Evitar clicks durante el vuelo (las posiciones medidas serían falsas)
-    if (animaciones.current.some((a) => a.playState === 'running')) return;
+    if (animaciones.current.some((a) => a.playState === 'running')) return false;
 
     // 1. FIRST: medir ANTES del setState (el DOM aún muestra el layout viejo)
     const zonaVisible = apilado ? stackRef.current : filaRef.current;
-    if (!zonaVisible) return;
+    if (!zonaVisible) return false;
     const tarjetas = Array.from(
       zonaVisible.querySelectorAll<HTMLElement>('[data-tarjeta-tren]'),
     );
     rectsIniciales.current = tarjetas.map((c) => c.getBoundingClientRect());
     setApilado((s) => !s);
+    return true;
   }, [apilado]);
 
   useLayoutEffect(() => {

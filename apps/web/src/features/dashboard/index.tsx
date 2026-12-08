@@ -101,7 +101,9 @@ export function DashboardPage() {
       <button
         type="button"
         className="view-toggle"
-        onClick={() => setViewMode(prev => prev === 'all' ? 'single' : 'all')}
+        onClick={() => {
+          if (alternar()) setViewMode((prev) => (prev === 'all' ? 'single' : 'all'));
+        }}
         aria-pressed={viewMode === 'single'}
         title={viewMode === 'all' ? 'Ver un gráfico' : 'Ver todos los gráficos'}
       >
@@ -214,15 +216,6 @@ export function DashboardPage() {
                   </div>
                   <span className="status-badge status-badge-neutral">0</span>
                 </div>
-              </div>
-              <div className="text-right mt-2.5">
-                <button
-                  type="button"
-                  onClick={alternar}
-                  className="view-all-btn"
-                >
-                  {apilado ? 'Ver Uno ▴' : 'Ver Todos ▾'}
-                </button>
               </div>
             </div>
 
