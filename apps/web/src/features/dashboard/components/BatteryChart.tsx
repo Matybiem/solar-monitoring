@@ -21,7 +21,7 @@ const X_AXIS_HEIGHT = 30;
 const VOLTAGE_AXIS_WIDTH = 58;
 const CURRENT_AXIS_WIDTH = 64;
 
-export function BatteryChart({ deviceId, startMs, endMs, showDots = true }: BatteryChartProps) {
+export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: BatteryChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,

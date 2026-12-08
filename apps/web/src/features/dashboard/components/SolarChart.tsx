@@ -22,7 +22,7 @@ const MARGIN_TOP = 20;
 const X_AXIS_HEIGHT = 30;
 const Y_AXIS_WIDTH = 60;
 
-export function SolarChart({ deviceId, startMs, endMs, showDots = true }: SolarChartProps) {
+export function SolarChart({ deviceId, startMs, endMs, showDots = false }: SolarChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
