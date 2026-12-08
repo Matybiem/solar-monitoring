@@ -11,6 +11,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
  * Todas las tarjetas: delay 0, MISMA velocidad (TREN_SPEED), easing linear.
  * La separación entre tarjetas la da la geometría (gaps), nunca se superponen.
  *
+ * Nota de implementación: en React las tarjetas NO se mueven entre zonas
+ * (se desmontan y remontan como nodos nuevos), a diferencia del demo vanilla
+ * que usa appendChild. Por eso el FIRST se guarda INDEXADO POR ORDEN de
+ * aparición y el LAST empareja por índice, nunca por identidad del nodo.
+ *
  * Uso:
  *   const { apilado, alternar, filaRef, stackRef } = useTrenTarjetas();
  *   - filaRef  -> div contenedor de la FILA de tarjetas (visible cuando !apilado)
@@ -23,7 +28,8 @@ export function useTrenTarjetas() {
   const [apilado, setApilado] = useState(false);
   const filaRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
-  const rectsIniciales = useRef<Map<HTMLElement, DOMRect> | null>(null);
+  // Rects del paso FIRST, indexados por orden de aparición en la zona.
+  const rectsIniciales = useRef<DOMRect[] | null>(null);
   const animaciones = useRef<Animation[]>([]);
 
   const alternar = useCallback(() => {
@@ -36,7 +42,7 @@ export function useTrenTarjetas() {
     const tarjetas = Array.from(
       zonaVisible.querySelectorAll<HTMLElement>('[data-tarjeta-tren]'),
     );
-    rectsIniciales.current = new Map(tarjetas.map((c) => [c, c.getBoundingClientRect()]));
+    rectsIniciales.current = tarjetas.map((c) => c.getBoundingClientRect());
     setApilado((s) => !s);
   }, [apilado]);
 
@@ -52,8 +58,8 @@ export function useTrenTarjetas() {
     );
     animaciones.current = [];
 
-    tarjetas.forEach((tarjeta) => {
-      const f = primero.get(tarjeta);
+    tarjetas.forEach((tarjeta, i) => {
+      const f = primero[i]; // emparejado por orden, no por identidad del nodo
       if (!f) return;
       const l = tarjeta.getBoundingClientRect();
       const dx = f.left - l.left;
@@ -85,7 +91,10 @@ export function useTrenTarjetas() {
         easing: 'linear', // misma velocidad => viajan enganchadas
         fill: 'both',
       });
-      anim.onfinish = () => tarjeta.classList.remove('tarjeta-volando');
+      anim.onfinish = () => {
+        tarjeta.classList.remove('tarjeta-volando');
+        animaciones.current = animaciones.current.filter((a) => a !== anim);
+      };
       animaciones.current.push(anim);
     });
   }, [apilado]);
