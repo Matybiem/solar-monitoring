@@ -10,6 +10,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
  *
  * Todas las tarjetas: delay 0, MISMA velocidad (TREN_SPEED), easing linear.
  * La separación entre tarjetas la da la geometría (gaps), nunca se superponen.
+ * Tamaño: durante el vuelo la tarjeta conserva su tamaño ORIGEN vía
+ * compensación de escala (FLIP); recién al terminar la animación se quita
+ * el transform y adopta su tamaño natural del slot destino, calculado por
+ * el layout del contenedor junto a sus hermanos.
  *
  * Nota de implementación: en React las tarjetas NO se mueven entre zonas
  * (se desmontan y remontan como nodos nuevos), a diferencia del demo vanilla
@@ -67,6 +71,13 @@ export function useTrenTarjetas() {
       const adx = Math.abs(dx);
       const ady = Math.abs(dy);
 
+      // Compensación de escala: la caja de layout ya es la del slot destino,
+      // pero visualmente la tarjeta conserva el tamaño origen durante todo
+      // el vuelo (transform-origin: top left en .tarjeta-volando).
+      const sx = l.width > 0 ? f.width / l.width : 1;
+      const sy = l.height > 0 ? f.height / l.height : 1;
+      const escala = `scale(${sx}, ${sy})`;
+
       // 3+4. INVERT + PLAY: velocidad constante, duración ∝ longitud del camino
       const T = ((adx + ady) / TREN_SPEED) * 1000;
       // Ida: la fase horizontal dura adx/SPEED. Vuelta: la vertical dura ady/SPEED (espejo).
@@ -74,14 +85,14 @@ export function useTrenTarjetas() {
 
       const keyframes: Keyframe[] = apilado
         ? [ // Ver Todos: primero horizontal, luego caída
-            { transform: `translate(${dx}px, ${dy}px) scale(1)` },
-            { transform: `translate(0px, ${dy}px) scale(1.04)`, offset: corte },
-            { transform: 'translate(0px, 0px) scale(1)' },
+            { transform: `translate(${dx}px, ${dy}px) ${escala}` },
+            { transform: `translate(0px, ${dy}px) ${escala}`, offset: corte },
+            { transform: `translate(0px, 0px) ${escala}` },
           ]
         : [ // Ver Uno: MISMO camino en reversa — primero subida, luego horizontal
-            { transform: `translate(${dx}px, ${dy}px) scale(1)` },
-            { transform: `translate(${dx}px, 0px) scale(1.04)`, offset: corte },
-            { transform: 'translate(0px, 0px) scale(1)' },
+            { transform: `translate(${dx}px, ${dy}px) ${escala}` },
+            { transform: `translate(${dx}px, 0px) ${escala}`, offset: corte },
+            { transform: `translate(0px, 0px) ${escala}` },
           ];
 
       tarjeta.classList.add('tarjeta-volando');
@@ -92,6 +103,9 @@ export function useTrenTarjetas() {
         fill: 'both',
       });
       anim.onfinish = () => {
+        // Al llegar: quitar el transform => la tarjeta se acomoda a su
+        // tamaño natural del slot destino (layout con sus hermanos).
+        anim.cancel();
         tarjeta.classList.remove('tarjeta-volando');
         animaciones.current = animaciones.current.filter((a) => a !== anim);
       };

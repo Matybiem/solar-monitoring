@@ -502,6 +502,8 @@
     overflow: visible !important;
     box-shadow: 0 18px 40px rgba(30, 41, 59, 0.28);
     pointer-events: none;
+    transform-origin: top left;
+    will-change: transform;
   }
 
   .view-all-btn {
