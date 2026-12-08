@@ -58,45 +58,41 @@ export function DashboardPage() {
 
   const tarjetas = (
     <>
-      <div data-tarjeta-tren>
-        <StatCard
-          title="Generación Solar"
-          value={(-solarPower).toFixed(1)}
-          unit="kW"
-          trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
-          status={solarPower < 0 ? 'good' : 'neutral'}
-          onClick={() => setSelectedMetric('solar')}
-          selected={selectedMetric === 'solar'}
-        />
-      </div>
-      <div data-tarjeta-tren>
-        <StatCard
-          title="Batería"
-          value={soc}
-          unit="%"
-          trend="Estable"
-          status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
-          onClick={() => setSelectedMetric('battery')}
-          selected={selectedMetric === 'battery'}
-        />
-      </div>
-      <div data-tarjeta-tren>
-        <StatCard
-          title="Dispositivo"
-          value={isOnline ? 'Online' : 'Offline'}
-          trend={"Último: " + lastUpdate}
-          status={isOnline ? 'good' : 'warning'}
-        />
-      </div>
-      <div data-tarjeta-tren>
-        <StatCard
-          title="Señal Wi-Fi"
-          value={isOnline ? rssi.toString() : '0'}
-          unit="dBm"
-          trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
-          status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
-        />
-      </div>
+      <StatCard
+        title="Generación Solar"
+        value={(-solarPower).toFixed(1)}
+        unit="kW"
+        trend={`${rssi >= -70 ? '+12% vs ayer' : 'Señal débil'} ${lastUpdate}`}
+        status={solarPower < 0 ? 'good' : 'neutral'}
+        onClick={() => setSelectedMetric('solar')}
+        selected={selectedMetric === 'solar'}
+        tarjetaTren
+      />
+      <StatCard
+        title="Batería"
+        value={soc}
+        unit="%"
+        trend="Estable"
+        status={soc >= 80 ? 'good' : soc >= 50 ? 'neutral' : 'warning'}
+        onClick={() => setSelectedMetric('battery')}
+        selected={selectedMetric === 'battery'}
+        tarjetaTren
+      />
+      <StatCard
+        title="Dispositivo"
+        value={isOnline ? 'Online' : 'Offline'}
+        trend={"Último: " + lastUpdate}
+        status={isOnline ? 'good' : 'warning'}
+        tarjetaTren
+      />
+      <StatCard
+        title="Señal Wi-Fi"
+        value={isOnline ? rssi.toString() : '0'}
+        unit="dBm"
+        trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
+        status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
+        tarjetaTren
+      />
     </>
   );
 

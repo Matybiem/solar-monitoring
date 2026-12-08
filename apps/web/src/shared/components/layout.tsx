@@ -21,7 +21,7 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
   );
 }
 
-export function StatCard({ title, value, unit, trend, status, onClick, selected }: { title: string; value: string | number; unit?: string; trend?: string; status?: 'good' | 'warning' | 'danger' | 'neutral'; onClick?: () => void; selected?: boolean }) {
+export function StatCard({ title, value, unit, trend, status, onClick, selected, tarjetaTren }: { title: string; value: string | number; unit?: string; trend?: string; status?: 'good' | 'warning' | 'danger' | 'neutral'; onClick?: () => void; selected?: boolean; tarjetaTren?: boolean }) {
   const statusColors = {
     good: 'bg-emerald-100 text-emerald-700',
     warning: 'bg-amber-100 text-amber-700',
@@ -55,13 +55,13 @@ export function StatCard({ title, value, unit, trend, status, onClick, selected 
 
   if (onClick) {
     return (
-      <button type="button" className={className} onClick={onClick} aria-pressed={selected}>
+      <button type="button" className={className} onClick={onClick} aria-pressed={selected} data-tarjeta-tren={tarjetaTren || undefined}>
         {content}
       </button>
     );
   }
 
-  return <div className={className}>{content}</div>;
+  return <div className={className} data-tarjeta-tren={tarjetaTren || undefined}>{content}</div>;
 }
 
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
