@@ -3,30 +3,156 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 /**
  * useTrenTarjetas — animación "trencito" FLIP para las tarjetas de estado.
  *
- * Ver Todos: 0% = fila (origen) -> deslizamiento horizontal ->
- *            caída vertical -> 100% = stack (destino natural del DOM).
- * Ver Uno:   MISMO camino exacto en reversa: 0% = stack (origen) ->
- *            subida vertical -> deslizamiento horizontal -> 100% = fila.
+ * Ver Todos (ida):    fila (origen) -> deslizamiento horizontal -> caída vertical -> stack (destino).
+ * Ver Uno   (vuelta): stack (origen) -> subida vertical -> deslizamiento horizontal -> fila (destino).
  *
- * Todas las tarjetas: delay 0, MISMA velocidad (TREN_SPEED), easing linear.
- * La separación entre tarjetas la da la geometría (gaps), nunca se superponen.
- * Tamaño: durante el vuelo la tarjeta conserva su tamaño ORIGEN vía
- * compensación de escala (FLIP); recién al terminar la animación se quita
- * el transform y adopta su tamaño natural del slot destino, calculado por
- * el layout del contenedor junto a sus hermanos.
+ * Velocidad constante (TREN_SPEED), easing linear y separación en esquina:
+ * En la vuelta (stack -> fila), la distancia vertical entre tarjetas en la pila
+ * (~150 px) es menor que el ancho de las tarjetas en la fila (~380 px). Si todas
+ * salieran con delay 0, las de atrás doblarían por la esquina mientras la de
+ * adelante aún está cruzando, superponiéndose. Por eso `calcularTiemposTren`
+ * añade el `delay` mínimo necesario para que cada tarjeta despeje la esquina
+ * (ancho + alto + gap) antes de que entre la siguiente.
  *
- * Nota de implementación: en React las tarjetas NO se mueven entre zonas
- * (se desmontan y remontan como nodos nuevos), a diferencia del demo vanilla
- * que usa appendChild. Por eso el FIRST se guarda INDEXADO POR ORDEN de
- * aparición y el LAST empareja por índice, nunca por identidad del nodo.
- *
- * Uso:
- *   const { apilado, alternar, filaRef, stackRef } = useTrenTarjetas();
- *   - filaRef  -> div contenedor de la FILA de tarjetas (visible cuando !apilado)
- *   - stackRef -> div contenedor del STACK debajo de "Estado del Sistema"
- *   - cada tarjeta debe llevar el atributo data-tarjeta-tren
+ * Proporciones sin deformación:
+ * Cada tarjeta vuela mediante un clon en capa `position: fixed` (.tarjeta-volando)
+ * animando `translate` + `width`/`height` reales mientras el nodo destino
+ * permanece oculto (`visibility: hidden`) ocupando su slot en el layout.
  */
 export const TREN_SPEED = 550; // px/s, misma para todas las tarjetas
+const MIN_CORNER_GAP = 16;
+
+export interface TarjetaMedida {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface PlanVueloTarjeta {
+  dx: number;
+  dy: number;
+  corte: number;
+  delayMs: number;
+  durationMs: number;
+}
+
+/**
+ * Calcula `delayMs`, `durationMs` y punto de quiebre `corte` para cada tarjeta
+ * evitando superposiciones tanto en la ida (fila -> stack) como en la vuelta (stack -> fila).
+ */
+export function calcularTiemposTren(
+  origen: readonly TarjetaMedida[],
+  destino: readonly TarjetaMedida[],
+  apilado: boolean,
+  speed = TREN_SPEED
+): Array<PlanVueloTarjeta | null> {
+  const count = Math.min(origen.length, destino.length);
+  const planes: Array<PlanVueloTarjeta | null> = new Array(count).fill(null);
+  const delaysSec = new Array<number>(count).fill(0);
+
+  if (apilado) {
+    // Ida (fila -> stack): entran al tramo vertical en orden n-1 -> 0.
+    let nextCornerTime = -Infinity;
+    let nextDelay = 0;
+
+    for (let i = count - 1; i >= 0; i--) {
+      const f = origen[i];
+      const l = destino[i];
+      if (!f || !l) continue;
+
+      const adx = Math.abs(f.left - l.left);
+      const ady = Math.abs(f.top - l.top);
+      if (adx === 0 && ady === 0) continue;
+
+      const hTime = adx / speed;
+      let delaySec = 0;
+
+      if (i < count - 1 && Number.isFinite(nextCornerTime)) {
+        const fNext = origen[i + 1];
+        const lNext = destino[i + 1];
+        if (fNext && lNext) {
+          // Despeje vertical antes de que la tarjeta `i` alcance la esquina con su borde derecho
+          const clearanceY =
+            Math.max(f.height, l.height) +
+            Math.max(f.width, l.width) +
+            MIN_CORNER_GAP;
+          const minCornerTime = nextCornerTime + clearanceY / speed;
+          delaySec = Math.max(nextDelay, minCornerTime - hTime);
+        }
+      }
+
+      delaysSec[i] = delaySec;
+      nextDelay = delaySec;
+      nextCornerTime = delaySec + hTime;
+    }
+  } else {
+    // Vuelta (stack -> fila): entran al tramo horizontal en orden 0 -> n-1.
+    let prevCornerTime = -Infinity;
+    let prevDelay = 0;
+
+    for (let i = 0; i < count; i++) {
+      const f = origen[i];
+      const l = destino[i];
+      if (!f || !l) continue;
+
+      const adx = Math.abs(f.left - l.left);
+      const ady = Math.abs(f.top - l.top);
+      if (adx === 0 && ady === 0) continue;
+
+      const vTime = ady / speed;
+      let delaySec = 0;
+
+      if (i > 0 && Number.isFinite(prevCornerTime)) {
+        const fPrev = origen[i - 1];
+        const lPrev = destino[i - 1];
+        if (fPrev && lPrev && Math.abs(l.top - lPrev.top) < 2) {
+          // Despeje horizontal en la esquina: la tarjeta anterior debe avanzar su
+          // ancho máximo + alto (para que al subir la siguiente no roce su borde inferior).
+          const clearanceX =
+            Math.max(fPrev.width, lPrev.width) +
+            Math.max(fPrev.height, lPrev.height) +
+            MIN_CORNER_GAP;
+          const minCornerTime = prevCornerTime + clearanceX / speed;
+          delaySec = Math.max(prevDelay, minCornerTime - vTime);
+        }
+      }
+
+      delaysSec[i] = delaySec;
+      prevDelay = delaySec;
+      prevCornerTime = delaySec + vTime;
+    }
+  }
+
+  for (let i = 0; i < count; i++) {
+    const f = origen[i];
+    const l = destino[i];
+    if (!f || !l) continue;
+
+    const dx = f.left - l.left;
+    const dy = f.top - l.top;
+    const adx = Math.abs(dx);
+    const ady = Math.abs(dy);
+    if (adx === 0 && ady === 0) continue;
+
+    const totalDist = adx + ady;
+    planes[i] = {
+      dx,
+      dy,
+      corte: (apilado ? adx : ady) / totalDist,
+      delayMs: (delaysSec[i] ?? 0) * 1000,
+      durationMs: (totalDist / speed) * 1000,
+    };
+  }
+
+  return planes;
+}
+
+interface VueloActivo {
+  anim: Animation;
+  clone: HTMLElement;
+  target: HTMLElement;
+}
 
 export function useTrenTarjetas() {
   const [apilado, setApilado] = useState(false);
@@ -34,11 +160,20 @@ export function useTrenTarjetas() {
   const stackRef = useRef<HTMLDivElement>(null);
   // Rects del paso FIRST, indexados por orden de aparición en la zona.
   const rectsIniciales = useRef<DOMRect[] | null>(null);
-  const animaciones = useRef<Animation[]>([]);
+  const vuelosRef = useRef<VueloActivo[]>([]);
+
+  const limpiarVuelos = useCallback(() => {
+    for (const vuelo of vuelosRef.current) {
+      vuelo.anim.cancel();
+      vuelo.target.style.visibility = '';
+      vuelo.clone.remove();
+    }
+    vuelosRef.current = [];
+  }, []);
 
   const alternar = useCallback((): boolean => {
     // Evitar clicks durante el vuelo (las posiciones medidas serían falsas)
-    if (animaciones.current.some((a) => a.playState === 'running')) return false;
+    if (vuelosRef.current.some((v) => v.anim.playState === 'running')) return false;
 
     // 1. FIRST: medir ANTES del setState (el DOM aún muestra el layout viejo)
     const zonaVisible = apilado ? stackRef.current : filaRef.current;
@@ -56,66 +191,71 @@ export function useTrenTarjetas() {
     rectsIniciales.current = null;
     if (!primero) return; // render normal, no hay flip pendiente
 
+    limpiarVuelos();
+
     // 2. LAST: el DOM ya refleja el layout nuevo (por eso useLayoutEffect)
     const zonaNueva = apilado ? stackRef.current : filaRef.current;
     const tarjetas = Array.from(
       zonaNueva?.querySelectorAll<HTMLElement>('[data-tarjeta-tren]') ?? [],
     );
-    animaciones.current = [];
+    const destinos = tarjetas.map((t) => t.getBoundingClientRect());
+    const planes = calcularTiemposTren(primero, destinos, apilado);
 
     tarjetas.forEach((tarjeta, i) => {
       const f = primero[i]; // emparejado por orden, no por identidad del nodo
-      if (!f) return;
-      const l = tarjeta.getBoundingClientRect();
-      const dx = f.left - l.left;
-      const dy = f.top - l.top;
-      const adx = Math.abs(dx);
-      const ady = Math.abs(dy);
+      const l = destinos[i];
+      const plan = planes[i];
+      if (!f || !l || !plan) return;
+      if (typeof tarjeta.animate !== 'function') return;
 
-      // Compensación de escala: la caja de layout ya es la del slot destino,
-      // pero visualmente la tarjeta conserva el tamaño origen durante todo
-      // el vuelo (transform-origin: top left en .tarjeta-volando).
-      const sx = l.width > 0 ? f.width / l.width : 1;
-      const sy = l.height > 0 ? f.height / l.height : 1;
-      const escala = `scale(${sx}, ${sy})`;
+      const { dx, dy, corte, delayMs, durationMs } = plan;
 
-      // 3+4. INVERT + PLAY: velocidad constante, duración ∝ longitud del camino
-      const T = ((adx + ady) / TREN_SPEED) * 1000;
-      // Ida: la fase horizontal dura adx/SPEED. Vuelta: la vertical dura ady/SPEED (espejo).
-      const corte = adx + ady === 0 ? 0 : (apilado ? adx : ady) / (adx + ady);
+      const clone = tarjeta.cloneNode(true) as HTMLElement;
+      clone.setAttribute('aria-hidden', 'true');
+      clone.tabIndex = -1;
+      clone.classList.add('tarjeta-volando');
+      clone.style.left = `${l.left}px`;
+      clone.style.top = `${l.top}px`;
+      clone.style.width = `${f.width}px`;
+      clone.style.height = `${f.height}px`;
+
+      document.body.appendChild(clone);
+      tarjeta.style.visibility = 'hidden';
 
       const keyframes: Keyframe[] = apilado
-        ? [ // Ver Todos: primero horizontal, luego caída
-            { transform: `translate(${dx}px, ${dy}px) ${escala}` },
-            { transform: `translate(0px, ${dy}px) ${escala}`, offset: corte },
-            { transform: `translate(0px, 0px) ${escala}` },
+        ? [
+            // Ver Todos: primero horizontal, luego caída
+            { transform: `translate(${dx}px, ${dy}px)`, width: `${f.width}px`, height: `${f.height}px` },
+            { transform: `translate(0px, ${dy}px)`, offset: corte },
+            { transform: 'translate(0px, 0px)', width: `${l.width}px`, height: `${l.height}px` },
           ]
-        : [ // Ver Uno: MISMO camino en reversa — primero subida, luego horizontal
-            { transform: `translate(${dx}px, ${dy}px) ${escala}` },
-            { transform: `translate(${dx}px, 0px) ${escala}`, offset: corte },
-            { transform: `translate(0px, 0px) ${escala}` },
+        : [
+            // Ver Uno: MISMO camino en reversa — primero subida, luego horizontal
+            { transform: `translate(${dx}px, ${dy}px)`, width: `${f.width}px`, height: `${f.height}px` },
+            { transform: `translate(${dx}px, 0px)`, offset: corte },
+            { transform: 'translate(0px, 0px)', width: `${l.width}px`, height: `${l.height}px` },
           ];
 
-      tarjeta.classList.add('tarjeta-volando');
-      const anim = tarjeta.animate(keyframes, {
-        duration: T,
-        delay: 0, // TODAS arrancan juntas
-        easing: 'linear', // misma velocidad => viajan enganchadas
+      const anim = clone.animate(keyframes, {
+        duration: durationMs,
+        delay: delayMs,
+        easing: 'linear',
         fill: 'both',
       });
-      anim.onfinish = () => {
-        // Al llegar: quitar el transform => la tarjeta se acomoda a su
-        // tamaño natural del slot destino (layout con sus hermanos).
-        anim.cancel();
-        tarjeta.classList.remove('tarjeta-volando');
-        animaciones.current = animaciones.current.filter((a) => a !== anim);
-      };
-      animaciones.current.push(anim);
-    });
-  }, [apilado]);
 
-  // Cancelar animaciones si el componente se desmonta a mitad de vuelo
-  useEffect(() => () => animaciones.current.forEach((a) => a.cancel()), []);
+      const vuelo: VueloActivo = { anim, clone, target: tarjeta };
+      anim.onfinish = () => {
+        tarjeta.style.visibility = '';
+        anim.cancel();
+        clone.remove();
+        vuelosRef.current = vuelosRef.current.filter((v) => v !== vuelo);
+      };
+      vuelosRef.current.push(vuelo);
+    });
+  }, [apilado, limpiarVuelos]);
+
+  // Cancelar animaciones y limpiar clones si el componente se desmonta a mitad de vuelo
+  useEffect(() => () => limpiarVuelos(), [limpiarVuelos]);
 
   return { apilado, alternar, filaRef, stackRef };
 }

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { FirebaseAppProvider } from '@/shared/lib/firebase';
 import { ToastProvider } from '@/shared/ui/toast';
-import { ThemeToggle } from '@/shared/components/theme-toggle';
+// import { ThemeToggle } from '@/shared/components/theme-toggle';
 import { Navigation } from '@/shared/components/navigation';
 import { DashboardPage } from '@/features/dashboard';
 import { HistoricalPage } from '@/features/historical';
@@ -30,7 +30,7 @@ export default function App() {
         <ToastProvider>
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <div className="app-shell">
-              <ThemeToggle />
+              {/*<ThemeToggle />*/}
               <Navigation />
               <main className="app-main">
                 <Routes>

@@ -2,6 +2,7 @@ import { StatCard } from '@/shared/components/layout';
 import { useTelemetry } from '@/shared/lib';
 import { SolarChart } from '@/features/dashboard/components/SolarChart';
 import { BatteryChart } from '@/features/dashboard/components/BatteryChart';
+import { WifiChart } from '@/features/dashboard/components/WifiChart';
 import { useTrenTarjetas } from '@/features/dashboard/hooks/useTrenTarjetas';
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
@@ -23,7 +24,7 @@ export function DashboardPage() {
   // ventana móvil: startMs se desplaza junto con endMs para mantener 24 h exactas
   const startMs = endMs - 24 * 60 * 60 * 1000;
 
-  const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery'>('solar');
+  const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery' | 'wifi'>('solar');
   const [viewMode, setViewMode] = useState<'all' | 'single'>('single');
   const [showPoints, setShowPoints] = useState(false);
 
@@ -91,6 +92,8 @@ export function DashboardPage() {
         unit="dBm"
         trend={isOnline ? (rssi >= -70 ? 'Buena' : 'Señal débil') : 'Desconectado'}
         status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
+        onClick={() => setSelectedMetric('wifi')}
+        selected={selectedMetric === 'wifi'}
         tarjetaTren
       />
     </>
@@ -111,7 +114,7 @@ export function DashboardPage() {
       </button>
 
       {/* content-panel: 2 filas */}
-      <div className="grid grid-rows-[auto_1fr] gap-6 h-full">
+      <div className="grid grid-rows-[auto_1fr] gap-y-1 h-full">
         {/* Fila 1: stat-cards (4 tarjetas resumen) — se oculta cuando están apiladas */}
         {!apilado && (
           <div ref={filaRef} className="stat-grid">
@@ -156,12 +159,31 @@ export function DashboardPage() {
                   </div>
                   <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
                 </div>
+                <div className="metric-card">
+                  <div className="stat-card-header">
+                    <span className="card-title-inline">Señal Wi-Fi - Registro Histórico</span>
+                    <span className="badge badge-success">En vivo</span>
+                    <button
+                      type="button"
+                      className="chart-toggle"
+                      onClick={() => setShowPoints((prev) => !prev)}
+                    >
+                      {showPoints ? 'Puntos: ON' : 'Puntos: OFF'}
+                    </button>
+                    <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                  </div>
+                  <WifiChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                </div>
               </>
             ) : (
               <div className="metric-card">
                 <div className="stat-card-header">
                   <span className="card-title-inline">
-                    {selectedMetric === 'solar' ? 'Generación Solar - Tiempo Real' : 'Batería - Registro Histórico'}
+                    {selectedMetric === 'solar'
+                      ? 'Generación Solar - Tiempo Real'
+                      : selectedMetric === 'battery'
+                        ? 'Batería - Registro Histórico'
+                        : 'Señal Wi-Fi - Registro Histórico'}
                   </span>
                   <span className="badge badge-success">En vivo</span>
                   <button
@@ -175,8 +197,10 @@ export function DashboardPage() {
                 </div>
                 {selectedMetric === 'solar' ? (
                   <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
-                ) : (
+                ) : selectedMetric === 'battery' ? (
                   <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                ) : (
+                  <WifiChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
                 )}
               </div>
             )}

@@ -39,7 +39,7 @@
   }
 
   .app-main {
-    @apply flex-1 w-full max-w-7xl mx-auto px-4 py-6;
+    @apply flex-1 w-full mx-auto px-1 py-1;
   }
 
   .app-nav {
@@ -171,7 +171,7 @@
   }
 
   .stat-grid {
-    @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6;
+    @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-2;
   }
 
   .metrics-grid {
@@ -497,13 +497,15 @@
   }
 
   .tarjeta-volando {
-    position: relative;
+    position: fixed;
     z-index: 50;
-    overflow: visible !important;
+    margin: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    transition: none !important;
     box-shadow: 0 18px 40px rgba(30, 41, 59, 0.28);
     pointer-events: none;
-    transform-origin: top left;
-    will-change: transform;
+    will-change: transform, width, height;
   }
 }
 

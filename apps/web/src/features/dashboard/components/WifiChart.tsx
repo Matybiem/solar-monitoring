@@ -1,0 +1,128 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { format } from 'date-fns';
+import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
+import { downsampleMinMax } from '@/shared/lib';
+import { buildChartTimeAxis, MAX_CHART_POINTS } from './chartTimeAxis';
+
+interface WifiChartProps {
+  deviceId: string;
+  /** Start time in epoch milliseconds */
+  startMs: number;
+  /** End time in epoch milliseconds */
+  endMs: number;
+  /** Si se muestran los puntos de datos en la línea */
+  showDots?: boolean;
+}
+
+const LINE_CHART_WIDTH = 20000;
+const CHART_HEIGHT = 300;
+const MARGIN_TOP = 20;
+const X_AXIS_HEIGHT = 30;
+const Y_AXIS_WIDTH = 70;
+// Rango válido de RSSI según docs/04-data-model.md (-120 a -30 dBm)
+const RSSI_DOMAIN: [number, number] = [-100, -30];
+
+export function WifiChart({ deviceId, startMs, endMs, showDots = false }: WifiChartProps) {
+  const { data: fetchedData, isLoading, isError } = useHistoricalData({
+    deviceId,
+    startMs,
+    endMs,
+  });
+
+  const chartData = useMemo(() => fetchedData ?? [], [fetchedData]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const hasAutoScrolled = useRef(false);
+
+  const { xDomain, xTicks, xTickFormat } = useMemo(
+    () => buildChartTimeAxis(chartData, startMs, endMs),
+    [chartData, startMs, endMs]
+  );
+
+  const chartDataRssi = useMemo(
+    () => downsampleMinMax(chartData, MAX_CHART_POINTS, [(t) => t.rssi ?? RSSI_DOMAIN[0]]),
+    [chartData]
+  );
+
+  // Desplazar al final (último dato) solo en la carga/recarga inicial, una vez.
+  useEffect(() => {
+    if (hasAutoScrolled.current) return;
+    if (chartData.length === 0) return;
+    const el = scrollRef.current;
+    if (el) {
+      el.scrollLeft = el.scrollWidth;
+      hasAutoScrolled.current = true;
+    }
+  }, [chartData]);
+
+  if (isLoading && chartData.length === 0) {
+    return <div className="chart-placeholder">Cargando...</div>;
+  }
+
+  if (isError && chartData.length === 0) {
+    return <div className="chart-placeholder">Sin datos históricos</div>;
+  }
+
+  return (
+    <div style={{ display: 'flex', width: '100%' }}>
+      {/* Eje Y fijo (no se desplaza) */}
+      <div style={{ flexShrink: 0 }}>
+        <LineChart
+          width={Y_AXIS_WIDTH}
+          height={CHART_HEIGHT}
+          data={chartDataRssi}
+          margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: X_AXIS_HEIGHT }}
+        >
+          <YAxis
+            dataKey="rssi"
+            domain={RSSI_DOMAIN}
+            width={Y_AXIS_WIDTH}
+            tickFormatter={(value) => `${value} dBm`}
+          />
+          <Line
+            type="monotone"
+            dataKey="rssi"
+            stroke="transparent"
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </div>
+
+      {/* Área desplazable horizontalmente (eje X) */}
+      <div ref={scrollRef} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+        <LineChart
+          data={chartDataRssi}
+          width={LINE_CHART_WIDTH}
+          height={CHART_HEIGHT}
+          margin={{ top: MARGIN_TOP, right: 30, left: 0, bottom: 0 }}
+        >
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis
+            type="number"
+            dataKey="timestamp"
+            domain={xDomain}
+            ticks={xTicks}
+            height={X_AXIS_HEIGHT}
+            name="Tiempo"
+            tickFormatter={(value) => format(new Date(Number(value) * 1000), xTickFormat)}
+          />
+          <YAxis hide domain={RSSI_DOMAIN} width={0} />
+          <Tooltip
+            labelFormatter={(value) => format(new Date(Number(value) * 1000), 'dd/MM/yyyy HH:mm')}
+            formatter={(value) => [`${value} dBm`, 'Señal Wi-Fi']}
+          />
+          <Line
+            type="monotone"
+            dataKey="rssi"
+            stroke="#0EA5E9"
+            dot={showDots}
+            activeDot={showDots ? { r: 8 } : false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </div>
+    </div>
+  );
+}

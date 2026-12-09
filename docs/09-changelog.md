@@ -47,12 +47,24 @@ Historial cronológico de cambios notables para **usuarios y desarrolladores**. 
 - Diagrama de sistema actualizado con hardware vigente (12V LiFePO₄, INA219 battery 0x41) en `docs/06-firmware-design.md` §13.7
 - Diagrama de cableado eléctrico — batería 12V, solar charge controller, conexiones (masa común) en `docs/06-firmware-design.md` §13.8
 - Corrección de diseño GND: GND INA219/ESP32 → BAT− obligatorio; caso USB controller documentado como acoplamiento parasit (§13.7, §13.8)
-- **Reglas de comportamiento de gráficas Recharts (ADR-015):** Scroll horizontal con contenedor `overflow-x: auto` + `LINE_CHART_WIDTH = 1200` fijo, `XAxis` con `type="number"`, `dataKey="timestamp"` y `domain={['dataMin','dataMax']}`, y caching local de datos en `useState` para evitar flicker al actualizar.
+- **Gráfico "Señal Wi-Fi" (RSSI, dBm):** `WifiChart.tsx` en el dashboard, seleccionable al presionar la stat-card "Señal Wi-Fi" y visible en "Ver Todos"; mismo patrón de eje Y fijo + X desplazable, ventana de 24 h y downsampling Min-Max.
+- **Reglas de comportamiento de gráficas Recharts (ADR-015):** Scroll horizontal con contenedor `overflow-x: auto` + `LINE_CHART_WIDTH` fijo, `XAxis` con `type="number"`, `dataKey="timestamp"` y `domain` de ventana 24 h.
+- **Caché deslizante + fetch incremental + downsampling Min-Max (ADR-016):**
+  - `apps/web/src/features/dashboard/api/telemetryCache.ts`: caché L1 (memoria) + L2 (`IndexedDB` por buckets horarios) con poda binaria por extremos (`pruneWindow`) y merge rápido `O(K)` (`mergeSortedPoints`).
+  - `apps/web/src/shared/lib/downsample.ts`: utilidad pura `downsampleMinMax` reutilizable con soporte multi-métrica.
+  - `apps/web/src/features/dashboard/components/chartTimeAxis.ts`: helper compartido para dominio y ticks de eje X cada 5 min.
+  - Tests unitarios en `telemetryCache.test.ts` y `downsample.test.ts`.
 
 ### Changed
-- 
+- `useHistoricalData.ts`: `limit` actualizado de `2880` a `86400` (24 h con muestreo cada 1 s) usando `fetchIncrementalHistoricalTelemetry` para consultar solo deltas en los extremos.
+- `SolarChart.tsx` y `BatteryChart.tsx`: eliminados `useState` y doble `.sort()` locales; ahora consumen directamente la ventana deslizante podada con `useMemo`, `downsampleMinMax` (`MAX_CHART_POINTS = 2500`) e `isAnimationActive={false}`.
+
+### Performance
+- ⚡ Reducción de tráfico Firebase y latencia de recarga: los polls de 30 s y recargas F5 descargan solo el delta desde el último timestamp cacheado en lugar de re-descargar hasta 86 400 puntos.
+- ⚡ Reducción de carga SVG en Recharts de hasta ~86 400 nodos a ≤ 2 500 puntos preservando picos y valles.
 
 ### Fixed
+- `useTrenTarjetas.ts` y `.tarjeta-volando` (`index.css`): reemplazada la compensación con `scale(sx, sy)` (que deformaba tipografía y badges entre fila y pila) por clones en capa `position: fixed` que animan `translate` + `width`/`height` reales manteniendo proporciones 1:1.
 - Firmware: timestamp de telemetría ahora usa `time(NULL)` (Unix epoch vía SNTP) en vez de milisegundos-since-boot; el dashboard ya no muestra "Offline"/"Invalid Date".
 - Dashboard: `useTelemetry` ahora aplana la estructura anidada de Firebase (`telemetry/<epoch>/<push-id>/fields`) y calcula `isOnline` desde la frescura del timestamp con timeout de 60 s.
 - INA219: escritura explícita del registro CONFIG (0x399F) en `ina219_init()` para forzar modo continuo y evitar Power-Down en módulos clon (lecturas de 0V).

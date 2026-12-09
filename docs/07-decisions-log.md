@@ -73,6 +73,8 @@ Registra **decisiones arquitectónicas significativas** con su contexto, alterna
 | ADR-012 | Weather API: OpenWeatherMap One Call 3.0 (cache 10min) | Accepted | 2024-11-20 | — |
 | ADR-013 | OTA Futuro: Firebase Storage + HTTPS + ECDSA Signature | Proposed | 2024-11-20 | — |
 | ADR-014 | Provisioning Device: BLE (v2) / Serial CLI (MVP) | Proposed | 2024-11-20 | — |
+| ADR-015 | Recharts — Scroll Horizontal, Dominio del Eje X y Cache Local | Accepted | 2026-12-05 | — |
+| ADR-016 | Caché Deslizante (IndexedDB + Delta) y Downsampling Min-Max para Gráficas 24h | Accepted | 2026-12-08 | — |
 
 ---
 
@@ -381,6 +383,48 @@ Las gráficas de historial (potencia solar, SoC batería) usan Recharts `LineCha
 5. Migrar `BatteryChart.tsx` igual.
 6. Tests: typecheck, lint, visual check en desktop (≥1024px) y tablet (768-1023px).
 
+---
+
+### ADR-016: Caché Deslizante (Memoria + IndexedDB) con Fetch Incremental y Downsampling Min-Max
+
+**Fecha:** 2026-12-08
+**Estado:** Accepted
+**Decisores:** Matías Biem (Tech Lead)
+
+#### Contexto y problema
+El firmware ESP32-C3 envía telemetría cada ~1 s (`measurement_interval_sec = 1` en `apps/firmware/main/main.c`), generando hasta **86 400 puntos en 24 h**:
+1. Con `limit = 2880` (`limitToLast(2880)`), Firebase devolvía solo los últimos ~80 minutos en lugar de las últimas 24 h.
+2. Subir `limit = 86400` resuelve la cobertura de 24 h, pero expone dos cuellos de botella:
+   - **Red / Firebase:** re-descargar hasta 86 400 registros cada 30 s (`refetchInterval`) y en cada recarga (F5) satura ancho de banda y cuota Spark (10 GB/mes).
+   - **Renderizado SVG en Recharts:** pasar ~86 400 nodos a `<LineChart>`, re-ordenar/fusionar en `useState` por gráfica y mantener animaciones activas vuelve lento el navegador (y congela la pestaña con `Puntos: ON`).
+
+#### Alternativas consideradas
+| Opción | Pros | Contras | Veredicto |
+|--------|------|---------|-----------|
+| **Recharts + caché L1/L2 (IndexedDB por buckets horarios) + fetch delta + `downsampleMinMax` (`MAX_CHART_POINTS = 2500`)** | 100% React/TypeScript, conserva ADR-015, guarda resolución 1 s en IndexedDB, preserva picos solares y escala a rangos multi-día en `/historical` | No dibuja los 86 400 vértices crudos a la vez sin zoom | **Elegida** |
+| Migrar a `uPlot` (Canvas) | Renderiza 100k+ puntos a 60 fps con zoom continuo | API imperativa fuera de React, mayor fricción para estilos/tooltips Fluent, reemplaza ADR-015 | Descartada (v2 opcional) |
+| Pre-agregación en servidor (Cloud Function) | Descarga inicial mínima | Requiere cambios en estructura DB / Cloud Functions | Diferida |
+
+#### Decisión
+**Elegimos mantener Recharts combinado con una arquitectura de dos capas:**
+1. **Capa de datos — Caché deslizante e incremental (`telemetryCache.ts` + `fetchIncrementalHistoricalTelemetry`):**
+   - **L1 (memoria)** + **L2 (IndexedDB `solar-monitoring-telemetry-cache`)** almacenada en **buckets horarios** (`${deviceId}:${hourEpoch}`), máximo ~25 registros en IDB para 24 h.
+   - Carga inicial / caché obsoleta: descarga `[startSec, endSec]` una sola vez.
+   - Polls cada 30 s y recargas F5: consulta a Firebase **únicamente el delta derecho** (`[latestSec + 1, endSec]`, o nada si `latestSec >= endSec`) y recorta el extremo izquierdo (`< startSec`) con búsqueda binaria `O(log N)` (`pruneWindow`), reescribiendo en IndexedDB solo los buckets horarios tocados y borrando los expirados.
+2. **Capa de presentación — `downsampleMinMax` + memoización (`shared/lib/downsample.ts`, `SolarChart.tsx`, `BatteryChart.tsx`):**
+   - Los datos crudos (1 s) permanecen en el caché L1/L2; antes de renderizar en Recharts se aplica `downsampleMinMax` a `MAX_CHART_POINTS = 2500`, preservando primer/último punto y mínimo/máximo de cada bucket (evita recortar picos rápidos en `solar_power`, `battery_voltage` y `battery_current`).
+   - Cálculo memoizado (`useMemo`), eje X compartido (`buildChartTimeAxis`) e `isAnimationActive={false}` en las `<Line>`.
+
+#### Consecuencias
+**Positivas:**
+- Cobertura completa de las últimas 24 h sin truncamiento.
+- Consumo mínimo de Firebase en polls (solo ~20–30 puntos nuevos cada 30 s) y recargas rápidas desde IndexedDB.
+- Render fluido (<2 500 puntos en SVG) preservando picos y valles reales, reutilizable en `/historical`.
+
+**Negativas / Riesgos:**
+- La primera visita absoluta sin caché en navegador sigue descargando la ventana inicial (hasta `86400` puntos).
+- Si en el futuro se requiere zoom libre hasta 1 s sobre la gráfica principal, será necesario aplicar `downsampleMinMax` sobre el sub-rango visible o evaluar Canvas.
+
 ## Plantilla rápida para nuevo ADR
 
 ```markdown
@@ -433,3 +477,4 @@ Crear ADR cuando la decisión:
 | 0.1 | 2024-11-20 | Matías Biem | Plantilla base |
 | 1.0 | 2024-11-20 | Matías Biem | ADRs 001-014 Solar Monitoring v1.0 |
 | 1.1 | 2026-12-05 | Matías Biem | ADR-015: Recharts scroll horizontal + preserveDomain + cache local |
+| 1.2 | 2026-12-08 | Matías Biem | ADR-016: Caché deslizante (IndexedDB + delta) y Downsampling Min-Max |

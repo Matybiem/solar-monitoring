@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
-import type { Telemetry } from '@solar/firebase-types';
+import { downsampleMinMax } from '@/shared/lib';
+import { buildChartTimeAxis, MAX_CHART_POINTS } from './chartTimeAxis';
 
 interface BatteryChartProps {
   deviceId: string;
@@ -28,19 +29,27 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: Bat
     endMs,
   });
 
-  const [chartData, setChartData] = useState<Telemetry[]>([]);
+  const chartData = useMemo(() => fetchedData ?? [], [fetchedData]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasAutoScrolled = useRef(false);
 
-  useEffect(() => {
-    if (!fetchedData || fetchedData.length === 0) return;
-    const sorted = [...fetchedData].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
-    setChartData((prev) => {
-      const prevMap = new Map(prev.map((p) => [p.timestamp, p]));
-      sorted.forEach((p) => prevMap.set(p.timestamp, p));
-      return Array.from(prevMap.values()).sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
-    });
-  }, [fetchedData]);
+  const { xDomain, xTicks, xTickFormat } = useMemo(
+    () => buildChartTimeAxis(chartData, startMs, endMs),
+    [chartData, startMs, endMs]
+  );
+
+  // Downsample Min-Max antes de convertir corriente a mA para preservar picos/valles
+  // de voltaje y corriente manteniendo Recharts fluido.
+  const chartDataWithCurrent = useMemo(() => {
+    const sampled = downsampleMinMax(chartData, MAX_CHART_POINTS, [
+      (t) => t.battery_voltage ?? 0,
+      (t) => t.battery_current ?? 0,
+    ]);
+    return sampled.map((t) => ({
+      ...t,
+      battery_current_mA: (t.battery_current ?? 0) * 1000,
+    }));
+  }, [chartData]);
 
   // Desplazar al final (último dato) solo en la carga/recarga inicial, una vez.
   useEffect(() => {
@@ -60,26 +69,6 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: Bat
   if (isError && chartData.length === 0) {
     return <div className="chart-placeholder">Sin datos históricos</div>;
   }
-
-  const firstMs = (chartData[0]?.timestamp ?? 0) * 1000;
-  const lastMs = (chartData[chartData.length - 1]?.timestamp ?? 0) * 1000;
-  const spansMultipleDays = firstMs > 0 && new Date(firstMs).getDate() !== new Date(lastMs).getDate();
-  const xTickFormat = spansMultipleDays ? 'dd/MM HH:mm' : 'HH:mm';
-
-  // Ticks del eje X cada 5 minutos, alineados a la hora (00:00, 00:05, 00:10...)
-  const tickIntervalSec = 5 * 60;
-  const startSec = Math.floor(startMs / 1000);
-  const endSec = Math.floor(endMs / 1000);
-  const hourStartSec = Math.floor(startSec / 3600) * 3600;
-  const xTicks: number[] = [];
-  for (let v = hourStartSec; v <= endSec; v += tickIntervalSec) {
-    if (v >= startSec) xTicks.push(v);
-  }
-  const xDomain = [startSec, endSec];
-  const chartDataWithCurrent = chartData.map((t) => ({
-    ...t,
-    battery_current_mA: (t.battery_current ?? 0) * 1000,
-  }));
 
   return (
     <div style={{ display: 'flex', width: '100%' }}>
@@ -129,8 +118,24 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: Bat
           <YAxis yAxisId="left" hide width={0} />
           <YAxis yAxisId="right" orientation="right" hide width={0} />
           <Tooltip />
-          <Line type="monotone" yAxisId="left" dataKey="battery_voltage" stroke="#845EC2" dot={showDots} activeDot={showDots ? { r: 8 } : false} />
-          <Line type="monotone" yAxisId="right" dataKey="battery_current_mA" stroke="#38BDF8" dot={showDots} activeDot={showDots ? { r: 8 } : false} />
+          <Line
+            type="monotone"
+            yAxisId="left"
+            dataKey="battery_voltage"
+            stroke="#845EC2"
+            dot={showDots}
+            activeDot={showDots ? { r: 8 } : false}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            yAxisId="right"
+            dataKey="battery_current_mA"
+            stroke="#38BDF8"
+            dot={showDots}
+            activeDot={showDots ? { r: 8 } : false}
+            isAnimationActive={false}
+          />
         </LineChart>
       </div>
 

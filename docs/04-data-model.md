@@ -298,8 +298,8 @@ Frontend valida `schema_version` y maneja migración en cliente si necesario.
 
 | Hook / Componente | Query | Frecuencia | Cache |
 |-------------------|-------|------------|-------|
-| `useTelemetryRealtime()` | `latest` listener | Continuo | React Query: `staleTime: 0`, `gcTime: 5min` |
-| `useHistoricalData(range)` | `orderByKey().startAt().endAt().limitToFirst(1000)` | Bajo demanda | `staleTime: 5min`, `gcTime: 30min` |
+| `useTelemetry()` | `telemetry` `orderByKey().limitToLast(1)` listener | Continuo | Hook local: `STALENESS_MS = 60s` |
+| `useHistoricalData(range)` | `telemetry` `orderByKey().startAt().endAt().limitToLast(86400)` + delta incremental | Cada 30 s (solo delta derecho) | React Query + L1 memoria + L2 IndexedDB (buckets horarios) + `downsampleMinMax` |
 | `useDeviceStatus()` | `devices/{deviceId}` listener | Continuo | `staleTime: 30s` |
 | `useWeather()` | `weather_cache/{locationKey}` | Cada 10min | `staleTime: 10min` |
 

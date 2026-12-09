@@ -144,26 +144,31 @@ export function subscribeLatestTelemetry(deviceId: string, callback: (data: Tele
 /telemetry/{deviceId}/latest  →  { ...Telemetry }  (actualizado en cada write device)
 ```
 
-#### Histórica (Query por rango)
+#### Histórica (Query por rango + caché incremental)
 ```typescript
+// apps/web/src/features/dashboard/api/telemetry.ts
+// Nota: las claves en Firebase RTDB usan epoch en SEGUNDOS (/telemetry/{epoch_sec}/{push_id}).
+// fetchIncrementalHistoricalTelemetry() carga la ventana desde IndexedDB (buckets horarios)
+// y consulta a Firebase únicamente el delta [latestSec + 1, endSec] con limit = 86400.
 export async function fetchHistoricalTelemetry(
   deviceId: string,
   startMs: number,
   endMs: number,
-  limit = 1000
+  limit = 86400
 ): Promise<Telemetry[]> {
-  const telemetryRef = ref(database, `telemetry/${deviceId}`);
+  const telemetryRef = ref(database, 'telemetry');
+  const startSec = Math.floor(startMs / 1000);
+  const endSec = Math.floor(endMs / 1000);
   const queryRef = query(
     telemetryRef,
     orderByKey(),
-    startAt(startMs.toString()),
-    endAt(endMs.toString()),
-    limitToFirst(limit)
+    startAt(startSec.toString()),
+    endAt(endSec.toString()),
+    limitToLast(limit)
   );
   const snapshot = await get(queryRef);
-  const data: Telemetry[] = [];
-  snapshot.forEach((child) => data.push({ ...child.val(), timestamp: Number(child.key) }));
-  return data;
+  // Aplana push-IDs, filtra por deviceId y ordena ascendente por timestamp
+  return flattenAndFilter(snapshot.val(), deviceId);
 }
 ```
 
