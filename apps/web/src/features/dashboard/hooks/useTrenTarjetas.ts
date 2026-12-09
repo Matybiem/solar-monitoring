@@ -19,7 +19,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
  * animando `translate` + `width`/`height` reales mientras el nodo destino
  * permanece oculto (`visibility: hidden`) ocupando su slot en el layout.
  */
-export const TREN_SPEED = 550; // px/s, misma para todas las tarjetas
+export const TREN_SPEED = 800; // px/s, misma para todas las tarjetas
 const MIN_CORNER_GAP = 16;
 
 export interface TarjetaMedida {
@@ -156,6 +156,8 @@ interface VueloActivo {
 
 export function useTrenTarjetas() {
   const [apilado, setApilado] = useState(false);
+  // true mientras hay tarjetas en vuelo; permite al layout esperar el fin de la animación
+  const [volando, setVolando] = useState(false);
   const filaRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
   // Rects del paso FIRST, indexados por orden de aparición en la zona.
@@ -182,6 +184,8 @@ export function useTrenTarjetas() {
       zonaVisible.querySelectorAll<HTMLElement>('[data-tarjeta-tren]'),
     );
     rectsIniciales.current = tarjetas.map((c) => c.getBoundingClientRect());
+    // Marcar el vuelo en el mismo batch que el cambio de layout: el primer render ya lo ve activo
+    setVolando(true);
     setApilado((s) => !s);
     return true;
   }, [apilado]);
@@ -249,13 +253,16 @@ export function useTrenTarjetas() {
         anim.cancel();
         clone.remove();
         vuelosRef.current = vuelosRef.current.filter((v) => v !== vuelo);
+        if (vuelosRef.current.length === 0) setVolando(false);
       };
       vuelosRef.current.push(vuelo);
     });
+
+    setVolando(vuelosRef.current.length > 0);
   }, [apilado, limpiarVuelos]);
 
   // Cancelar animaciones y limpiar clones si el componente se desmonta a mitad de vuelo
   useEffect(() => () => limpiarVuelos(), [limpiarVuelos]);
 
-  return { apilado, alternar, filaRef, stackRef };
+  return { apilado, volando, alternar, filaRef, stackRef };
 }

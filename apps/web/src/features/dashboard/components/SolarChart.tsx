@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
 import { downsampleMinMax } from '@/shared/lib';
+import { useScrollerRef, type RegisterScroller } from '@/features/dashboard/hooks/useScrollSync';
 import { buildChartTimeAxis, MAX_CHART_POINTS } from './chartTimeAxis';
 
 interface SolarChartProps {
@@ -13,6 +14,8 @@ interface SolarChartProps {
   endMs: number;
   /** Si se muestran los puntos de datos en la línea */
   showDots?: boolean;
+  /** Si se provee, el scroll horizontal se sincroniza con las demás gráficas registradas */
+  registerScroller?: RegisterScroller;
 }
 
 // Ancho fijo del gráfico > ancho típico de la columna (2/3 de pantalla) para forzar
@@ -23,7 +26,7 @@ const MARGIN_TOP = 20;
 const X_AXIS_HEIGHT = 30;
 const Y_AXIS_WIDTH = 60;
 
-export function SolarChart({ deviceId, startMs, endMs, showDots = false }: SolarChartProps) {
+export function SolarChart({ deviceId, startMs, endMs, showDots = false, registerScroller }: SolarChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
@@ -31,7 +34,7 @@ export function SolarChart({ deviceId, startMs, endMs, showDots = false }: Solar
   });
 
   const chartData = useMemo(() => fetchedData ?? [], [fetchedData]);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const { scrollRef, setScrollEl } = useScrollerRef(registerScroller);
   const hasAutoScrolled = useRef(false);
 
   const { xDomain, xTicks, xTickFormat } = useMemo(
@@ -90,7 +93,7 @@ export function SolarChart({ deviceId, startMs, endMs, showDots = false }: Solar
       </div>
 
       {/* Área desplazable horizontalmente (eje X) */}
-      <div ref={scrollRef} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+      <div ref={setScrollEl} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
         <LineChart
           data={chartDataWithSign}
           width={LINE_CHART_WIDTH}

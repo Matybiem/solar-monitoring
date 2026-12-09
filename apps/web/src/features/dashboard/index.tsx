@@ -3,14 +3,16 @@ import { useTelemetry } from '@/shared/lib';
 import { SolarChart } from '@/features/dashboard/components/SolarChart';
 import { BatteryChart } from '@/features/dashboard/components/BatteryChart';
 import { WifiChart } from '@/features/dashboard/components/WifiChart';
+import { DeviceStatusChart } from '@/features/dashboard/components/DeviceStatusChart';
 import { useTrenTarjetas } from '@/features/dashboard/hooks/useTrenTarjetas';
+import { useScrollSync } from '@/features/dashboard/hooks/useScrollSync';
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 // import { Wifi, Battery, Cloud, AlertCircle } from 'lucide-react'; // junto con la metric-card comentada abajo
 
 export function DashboardPage() {
   const { telemetry, loading, error, isOnline } = useTelemetry();
-  const { apilado, alternar, filaRef, stackRef } = useTrenTarjetas();
+  const { apilado, volando, alternar, filaRef, stackRef } = useTrenTarjetas();
 
   // Rango de historial para las gráficas: ventana móvil de las últimas 24 horas
   const [endMs, setEndMs] = useState(Date.now());
@@ -24,9 +26,17 @@ export function DashboardPage() {
   // ventana móvil: startMs se desplaza junto con endMs para mantener 24 h exactas
   const startMs = endMs - 24 * 60 * 60 * 1000;
 
-  const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery' | 'wifi'>('solar');
+  const [selectedMetric, setSelectedMetric] = useState<'solar' | 'battery' | 'wifi' | 'device'>('solar');
   const [viewMode, setViewMode] = useState<'all' | 'single'>('single');
   const [showPoints, setShowPoints] = useState(false);
+  const registerScroller = useScrollSync();
+
+  // El cambio de vista (1 gráfico <-> todos) se aplica al terminar el vuelo de las tarjetas
+  // para que el montaje de los gráficos (pesado) no compita con la animación.
+  const [modoVisible, setModoVisible] = useState(viewMode);
+  useEffect(() => {
+    if (!volando) setModoVisible(viewMode);
+  }, [viewMode, volando]);
 
   if (loading) {
     return (
@@ -80,13 +90,6 @@ export function DashboardPage() {
         tarjetaTren
       />
       <StatCard
-        title="Dispositivo"
-        value={isOnline ? 'Online' : 'Offline'}
-        trend={"Último: " + lastUpdate}
-        status={isOnline ? 'good' : 'warning'}
-        tarjetaTren
-      />
-      <StatCard
         title="Señal Wi-Fi"
         value={isOnline ? rssi.toString() : '0'}
         unit="dBm"
@@ -94,6 +97,15 @@ export function DashboardPage() {
         status={isOnline ? (rssi >= -70 ? 'good' : rssi >= -85 ? 'neutral' : 'warning') : 'warning'}
         onClick={() => setSelectedMetric('wifi')}
         selected={selectedMetric === 'wifi'}
+        tarjetaTren
+      />
+      <StatCard
+        title="Dispositivo"
+        value={isOnline ? 'Online' : 'Offline'}
+        trend={"Último: " + lastUpdate}
+        status={isOnline ? 'good' : 'warning'}
+        onClick={() => setSelectedMetric('device')}
+        selected={selectedMetric === 'device'}
         tarjetaTren
       />
     </>
@@ -123,11 +135,13 @@ export function DashboardPage() {
         )}
 
         {/* Fila 2: 2 columnas (2fr + 1fr) cuando la columna 2 tiene contenido (tarjetas
-            apiladas); vacía, se contrae y los gráficos ocupan todo el ancho */}
-        <div className={`grid ${apilado ? 'grid-cols-[minmax(0,2.5fr)_minmax(0,0.5fr)]' : 'grid-cols-[minmax(0,1fr)]'} gap-6 h-full min-h-0`}>
+            apiladas); vacía, se contrae y los gráficos ocupan todo el ancho. En la vuelta
+            (Ver Uno) se mantiene la columna lateral mientras las tarjetas vuelan, y el
+            gráfico se expande recién cuando termina la animación. */}
+        <div className={`grid ${apilado || volando ? 'grid-cols-[minmax(0,2.5fr)_minmax(0,0.5fr)]' : 'grid-cols-[minmax(0,1fr)]'} gap-6 h-full min-h-0`}>
           {/* Columna 1 (2fr): Gráficas */}
           <div className="grid grid-rows-auto gap-4 min-w-0">
-            {viewMode === 'all' ? (
+            {modoVisible === 'all' ? (
               <>
                 <div className="metric-card">
                   <div className="stat-card-header">
@@ -142,7 +156,7 @@ export function DashboardPage() {
                     </button>
                     <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                   </div>
-                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} registerScroller={registerScroller} />
                 </div>
                 <div className="metric-card">
                   <div className="stat-card-header">
@@ -157,7 +171,7 @@ export function DashboardPage() {
                     </button>
                     <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                   </div>
-                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} registerScroller={registerScroller} />
                 </div>
                 <div className="metric-card">
                   <div className="stat-card-header">
@@ -172,7 +186,22 @@ export function DashboardPage() {
                     </button>
                     <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                   </div>
-                  <WifiChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                  <WifiChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} registerScroller={registerScroller} />
+                </div>
+                <div className="metric-card">
+                  <div className="stat-card-header">
+                    <span className="card-title-inline">Dispositivo - Estado Online/Offline</span>
+                    <span className="badge badge-success">En vivo</span>
+                    <button
+                      type="button"
+                      className="chart-toggle"
+                      onClick={() => setShowPoints((prev) => !prev)}
+                    >
+                      {showPoints ? 'Puntos: ON' : 'Puntos: OFF'}
+                    </button>
+                    <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
+                  </div>
+                  <DeviceStatusChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} registerScroller={registerScroller} />
                 </div>
               </>
             ) : (
@@ -183,7 +212,9 @@ export function DashboardPage() {
                       ? 'Generación Solar - Tiempo Real'
                       : selectedMetric === 'battery'
                         ? 'Batería - Registro Histórico'
-                        : 'Señal Wi-Fi - Registro Histórico'}
+                        : selectedMetric === 'wifi'
+                          ? 'Señal Wi-Fi - Registro Histórico'
+                          : 'Dispositivo - Estado Online/Offline'}
                   </span>
                   <span className="badge badge-success">En vivo</span>
                   <button
@@ -199,8 +230,10 @@ export function DashboardPage() {
                   <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
                 ) : selectedMetric === 'battery' ? (
                   <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
-                ) : (
+                ) : selectedMetric === 'wifi' ? (
                   <WifiChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                ) : (
+                  <DeviceStatusChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
                 )}
               </div>
             )}

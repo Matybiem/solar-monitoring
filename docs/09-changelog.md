@@ -48,6 +48,11 @@ Historial cronológico de cambios notables para **usuarios y desarrolladores**. 
 - Diagrama de cableado eléctrico — batería 12V, solar charge controller, conexiones (masa común) en `docs/06-firmware-design.md` §13.8
 - Corrección de diseño GND: GND INA219/ESP32 → BAT− obligatorio; caso USB controller documentado como acoplamiento parasit (§13.7, §13.8)
 - **Gráfico "Señal Wi-Fi" (RSSI, dBm):** `WifiChart.tsx` en el dashboard, seleccionable al presionar la stat-card "Señal Wi-Fi" y visible en "Ver Todos"; mismo patrón de eje Y fijo + X desplazable, ventana de 24 h y downsampling Min-Max.
+- **Scroll sincronizado en "Ver Todos":** hook `useScrollSync` (`features/dashboard/hooks/useScrollSync.ts`); al desplazar una gráfica, las demás copian su `scrollLeft` (mismo dominio X y ancho).
+- **Gráfico "Dispositivo" (Online/Offline vs tiempo):** `DeviceStatusChart.tsx`, seleccionable desde la stat-card "Dispositivo" (ahora última) y visible en "Ver Todos". El estado se deriva de la telemetría histórica: sin muestras por más de 60 s (mismo criterio de `useTelemetry`) = offline (`deviceStatusSeries.ts`).
+- **"Ver Uno": el gráfico se expande al terminar la animación de las tarjetas:** `useTrenTarjetas` expone `volando`; el dashboard mantiene la columna lateral mientras hay tarjetas en vuelo.
+- **Cambio de vista diferido:** "Ver Todos"/"Ver Uno" montan los gráficos al terminar el vuelo de las tarjetas (`modoVisible` en el dashboard), para que el render de Recharts no compita con la animación.
+- **Corriente de batería en el gráfico:** `BatteryChart` invierte el signo de `battery_current` solo al graficar (como `solar_power` en `SolarChart`), para mostrar + = carga y - = descarga; el dato crudo en Firebase no cambia.
 - **Reglas de comportamiento de gráficas Recharts (ADR-015):** Scroll horizontal con contenedor `overflow-x: auto` + `LINE_CHART_WIDTH` fijo, `XAxis` con `type="number"`, `dataKey="timestamp"` y `domain` de ventana 24 h.
 - **Caché deslizante + fetch incremental + downsampling Min-Max (ADR-016):**
   - `apps/web/src/features/dashboard/api/telemetryCache.ts`: caché L1 (memoria) + L2 (`IndexedDB` por buckets horarios) con poda binaria por extremos (`pruneWindow`) y merge rápido `O(K)` (`mergeSortedPoints`).

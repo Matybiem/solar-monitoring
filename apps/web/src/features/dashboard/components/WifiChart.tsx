@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
 import { downsampleMinMax } from '@/shared/lib';
+import { useScrollerRef, type RegisterScroller } from '@/features/dashboard/hooks/useScrollSync';
 import { buildChartTimeAxis, MAX_CHART_POINTS } from './chartTimeAxis';
 
 interface WifiChartProps {
@@ -13,6 +14,8 @@ interface WifiChartProps {
   endMs: number;
   /** Si se muestran los puntos de datos en la línea */
   showDots?: boolean;
+  /** Si se provee, el scroll horizontal se sincroniza con las demás gráficas registradas */
+  registerScroller?: RegisterScroller;
 }
 
 const LINE_CHART_WIDTH = 20000;
@@ -23,7 +26,7 @@ const Y_AXIS_WIDTH = 70;
 // Rango válido de RSSI según docs/04-data-model.md (-120 a -30 dBm)
 const RSSI_DOMAIN: [number, number] = [-100, -30];
 
-export function WifiChart({ deviceId, startMs, endMs, showDots = false }: WifiChartProps) {
+export function WifiChart({ deviceId, startMs, endMs, showDots = false, registerScroller }: WifiChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
@@ -31,7 +34,7 @@ export function WifiChart({ deviceId, startMs, endMs, showDots = false }: WifiCh
   });
 
   const chartData = useMemo(() => fetchedData ?? [], [fetchedData]);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const { scrollRef, setScrollEl } = useScrollerRef(registerScroller);
   const hasAutoScrolled = useRef(false);
 
   const { xDomain, xTicks, xTickFormat } = useMemo(
@@ -91,7 +94,7 @@ export function WifiChart({ deviceId, startMs, endMs, showDots = false }: WifiCh
       </div>
 
       {/* Área desplazable horizontalmente (eje X) */}
-      <div ref={scrollRef} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+      <div ref={setScrollEl} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
         <LineChart
           data={chartDataRssi}
           width={LINE_CHART_WIDTH}

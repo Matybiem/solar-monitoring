@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
 import { downsampleMinMax } from '@/shared/lib';
+import { useScrollerRef, type RegisterScroller } from '@/features/dashboard/hooks/useScrollSync';
 import { buildChartTimeAxis, MAX_CHART_POINTS } from './chartTimeAxis';
 
 interface BatteryChartProps {
@@ -13,6 +14,8 @@ interface BatteryChartProps {
   endMs: number;
   /** Si se muestran los puntos de datos en las líneas */
   showDots?: boolean;
+  /** Si se provee, el scroll horizontal se sincroniza con las demás gráficas registradas */
+  registerScroller?: RegisterScroller;
 }
 
 const LINE_CHART_WIDTH = 20000;
@@ -22,7 +25,7 @@ const X_AXIS_HEIGHT = 30;
 const VOLTAGE_AXIS_WIDTH = 58;
 const CURRENT_AXIS_WIDTH = 64;
 
-export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: BatteryChartProps) {
+export function BatteryChart({ deviceId, startMs, endMs, showDots = false, registerScroller }: BatteryChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
@@ -30,7 +33,7 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: Bat
   });
 
   const chartData = useMemo(() => fetchedData ?? [], [fetchedData]);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const { scrollRef, setScrollEl } = useScrollerRef(registerScroller);
   const hasAutoScrolled = useRef(false);
 
   const { xDomain, xTicks, xTickFormat } = useMemo(
@@ -39,7 +42,8 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: Bat
   );
 
   // Downsample Min-Max antes de convertir corriente a mA para preservar picos/valles
-  // de voltaje y corriente manteniendo Recharts fluido.
+  // de voltaje y corriente manteniendo Recharts fluido. La corriente se invierte de
+  // signo (convención INA219 con el cableado actual) para mostrar + = carga, - = descarga.
   const chartDataWithCurrent = useMemo(() => {
     const sampled = downsampleMinMax(chartData, MAX_CHART_POINTS, [
       (t) => t.battery_voltage ?? 0,
@@ -47,7 +51,7 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: Bat
     ]);
     return sampled.map((t) => ({
       ...t,
-      battery_current_mA: (t.battery_current ?? 0) * 1000,
+      battery_current_mA: -(t.battery_current ?? 0) * 1000,
     }));
   }, [chartData]);
 
@@ -98,7 +102,7 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false }: Bat
       </div>
 
       {/* Área central desplazable (eje X) */}
-      <div ref={scrollRef} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+      <div ref={setScrollEl} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
         <LineChart
           data={chartDataWithCurrent}
           width={LINE_CHART_WIDTH}
