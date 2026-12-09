@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
 import { downsampleMinMax } from '@/shared/lib';
+import { ChartSkeleton, SkeletonRegion } from '@/shared/ui/skeleton';
 import { useScrollerRef, type RegisterScroller } from '@/features/dashboard/hooks/useScrollSync';
 import { buildChartTimeAxis, MAX_CHART_POINTS } from './chartTimeAxis';
 
@@ -59,7 +60,11 @@ export function WifiChart({ deviceId, startMs, endMs, showDots = false, register
   }, [chartData]);
 
   if (isLoading && chartData.length === 0) {
-    return <div className="chart-placeholder">Cargando...</div>;
+    return (
+      <SkeletonRegion label="Cargando gráfico...">
+        <ChartSkeleton />
+      </SkeletonRegion>
+    );
   }
 
   if (isError && chartData.length === 0) {

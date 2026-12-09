@@ -1,5 +1,6 @@
 import { PageHeader } from '@/shared/components/layout';
 import { useTelemetry } from '@/shared/lib';
+import { MetricCardSkeleton, SkeletonRegion } from '@/shared/ui/skeleton';
 import { RefreshCw } from 'lucide-react';
 
 export function DeviceStatusPage() {
@@ -7,8 +8,13 @@ export function DeviceStatusPage() {
 
   if (loading) {
     return (
-      <div className="loading-screen">
-        <span className="loading-message">Cargando estado del dispositivo...</span>
+      <div>
+        <PageHeader title="Estado del Dispositivo" subtitle="Información técnica del ESP32-C3 y conectividad" />
+        <SkeletonRegion label="Cargando estado del dispositivo..." className="card-grid">
+          <MetricCardSkeleton rows={3} />
+          <MetricCardSkeleton rows={4} />
+          <MetricCardSkeleton rows={4} />
+        </SkeletonRegion>
       </div>
     );
   }

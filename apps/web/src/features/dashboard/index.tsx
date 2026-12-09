@@ -6,6 +6,7 @@ import { WifiChart } from '@/features/dashboard/components/WifiChart';
 import { DeviceStatusChart } from '@/features/dashboard/components/DeviceStatusChart';
 import { useTrenTarjetas } from '@/features/dashboard/hooks/useTrenTarjetas';
 import { useScrollSync } from '@/features/dashboard/hooks/useScrollSync';
+import { ChartSkeleton, Skeleton, SkeletonRegion, StatCardSkeleton } from '@/shared/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 // import { Wifi, Battery, Cloud, AlertCircle } from 'lucide-react'; // junto con la metric-card comentada abajo
@@ -40,9 +41,20 @@ export function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="loading-screen">
-        <span className="loading-message">Cargando datos de telemetría...</span>
-      </div>
+      <SkeletonRegion label="Cargando datos de telemetría...">
+        <div className="stat-grid">
+          {Array.from({ length: 4 }, (_, i) => (
+            <StatCardSkeleton key={i} />
+          ))}
+        </div>
+        <div className="metric-card mt-1">
+          <div className="stat-card-header">
+            <Skeleton className="h-5 w-56" />
+            <Skeleton className="h-5 w-16 rounded-full" />
+          </div>
+          <ChartSkeleton />
+        </div>
+      </SkeletonRegion>
     );
   }
 

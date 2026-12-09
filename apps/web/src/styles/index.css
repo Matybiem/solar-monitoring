@@ -496,6 +496,112 @@
     @apply animate-spin rounded-full border-2 border-neutral-200 border-t-blue-600;
   }
 
+  .day-picker {
+    @apply relative;
+  }
+
+  .day-picker-trigger {
+    @apply inline-flex items-center gap-2 px-3 py-2 text-sm font-medium capitalize rounded-lg bg-white text-neutral-700 border border-neutral-300 shadow-sm hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors;
+  }
+
+  .day-picker-popover {
+    @apply absolute right-0 top-full mt-2 z-30 w-72 p-4 rounded-2xl bg-white border border-neutral-200 shadow-4;
+  }
+
+  .day-picker-nav {
+    @apply flex items-center justify-between mb-3;
+  }
+
+  .day-picker-arrow {
+    @apply p-1.5 rounded-full text-neutral-500 hover:bg-neutral-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-30 disabled:pointer-events-none;
+  }
+
+  .day-picker-month {
+    @apply px-4 py-1 text-sm font-semibold capitalize rounded-full border border-neutral-200 text-neutral-900;
+  }
+
+  .day-picker-grid {
+    @apply grid grid-cols-7 gap-y-1 pt-2 border-t border-neutral-200;
+  }
+
+  .day-picker-weekday {
+    @apply py-1 text-center text-[11px] font-semibold uppercase tracking-wide text-neutral-900;
+  }
+
+  .day-picker-cell {
+    @apply flex items-center justify-center py-0.5 focus:outline-none;
+  }
+
+  .day-picker-week {
+    @apply bg-neutral-100;
+  }
+
+  .day-picker-day {
+    @apply flex items-center justify-center w-8 h-8 text-sm rounded-full text-neutral-900 transition-colors;
+  }
+
+  .day-picker-cell:not(:disabled):hover .day-picker-day {
+    @apply bg-neutral-200;
+  }
+
+  .day-picker-cell:focus-visible .day-picker-day {
+    @apply ring-2 ring-primary-500;
+  }
+
+  .day-picker-cell:disabled {
+    @apply cursor-not-allowed;
+  }
+
+  .day-picker-muted {
+    @apply text-neutral-400;
+  }
+
+  .day-picker-today {
+    @apply ring-1 ring-primary-500;
+  }
+
+  .day-picker-cell:not(:disabled):hover .day-picker-selected,
+  .day-picker-selected {
+    @apply bg-primary-600 text-white font-semibold;
+  }
+
+  .day-picker-today-link {
+    @apply mt-3 w-full text-center text-xs font-medium text-primary-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded;
+  }
+
+  /* Masonry: columnas con tarjetas de alto independiente (el alto lo dicta el contenido) */
+  .analysis-masonry {
+    @apply columns-1 lg:columns-2 2xl:columns-3 gap-4;
+  }
+
+  .analysis-card {
+    @apply metric-card mb-4 break-inside-avoid;
+  }
+
+  .analysis-card-title {
+    @apply font-semibold text-neutral-900;
+  }
+
+  .analysis-card-subtitle {
+    @apply text-xs text-neutral-500 mb-3;
+  }
+
+  .kpi-grid {
+    @apply grid grid-cols-2 lg:grid-cols-5 gap-4 mb-4;
+  }
+
+  .kpi-label {
+    @apply text-xs font-medium uppercase tracking-wide text-neutral-500;
+  }
+
+  .kpi-value {
+    @apply mt-1 text-2xl font-bold text-neutral-900;
+  }
+
+  .kpi-hint {
+    @apply mt-0.5 text-xs text-neutral-500;
+  }
+
   .tarjeta-volando {
     position: fixed;
     z-index: 50;
@@ -506,6 +612,28 @@
     box-shadow: 0 18px 40px rgba(30, 41, 59, 0.28);
     pointer-events: none;
     will-change: transform, width, height;
+  }
+}
+
+/* Skeleton loader: bloque gris con barrido de luz (shimmer) */
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@layer components {
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-neutral-200;
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
   }
 }
 

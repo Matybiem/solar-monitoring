@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
 import { useScrollerRef, type RegisterScroller } from '@/features/dashboard/hooks/useScrollSync';
+import { ChartSkeleton, SkeletonRegion } from '@/shared/ui/skeleton';
 import { buildChartTimeAxis } from './chartTimeAxis';
 import { buildDeviceStatusSeries } from './deviceStatusSeries';
 
@@ -77,7 +78,11 @@ export function DeviceStatusChart({
   }, [chartData, scrollRef]);
 
   if (isLoading && chartData.length === 0) {
-    return <div className="chart-placeholder">Cargando...</div>;
+    return (
+      <SkeletonRegion label="Cargando gráfico...">
+        <ChartSkeleton />
+      </SkeletonRegion>
+    );
   }
 
   if (isError && chartData.length === 0) {
