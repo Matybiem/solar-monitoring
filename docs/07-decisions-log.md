@@ -299,7 +299,7 @@ Implementar híbrido: OCV para reset inicial + Coulomb Counting para tracking co
 ### ADR-012: Weather API: OpenWeatherMap One Call 3.0
 
 **Fecha:** 2024-11-20
-**Estado:** Accepted
+**Estado:** Superseded by ADR-017
 
 #### Decisión
 OpenWeatherMap One Call API 3.0 (gratis 1000 calls/día). Cache 10min en Firebase `/weather_cache/{lat,lon}` + React Query. Fallback graceful.
@@ -424,6 +424,42 @@ El firmware ESP32-C3 envía telemetría cada ~1 s (`measurement_interval_sec = 1
 **Negativas / Riesgos:**
 - La primera visita absoluta sin caché en navegador sigue descargando la ventana inicial (hasta `86400` puntos).
 - Si en el futuro se requiere zoom libre hasta 1 s sobre la gráfica principal, será necesario aplicar `downsampleMinMax` sobre el sub-rango visible o evaluar Canvas.
+
+---
+
+### ADR-017: Weather API: Open-Meteo (reemplaza ADR-012)
+
+**Fecha:** 2026-12-09
+**Estado:** Accepted
+**Decisores:** Matías Biem (Tech Lead)
+
+#### Contexto y problema
+La página Clima necesita un gráfico de temperatura por hora de 00:00 a 23:59 (con horas pasadas, "Ahora", amanecer y puesta del sol). ADR-012 eligió OpenWeatherMap One Call 3.0, pero:
+- One Call 3.0 está en retirada (OpenWeatherMap recomienda la v4 para integraciones nuevas).
+- Su pronóstico por hora parte desde la hora actual: las horas ya pasadas de hoy requieren llamadas de histórico aparte.
+- Requiere API key; en un frontend sin backend (Firebase Spark) quedaría expuesta en el navegador.
+
+#### Alternativas consideradas
+| Opción | Pros | Contras | Veredicto |
+|--------|------|---------|-----------|
+| **Open-Meteo** | Gratis (10 000 llamadas/día), sin API key, CORS habilitado, el día completo (00:00–23:00) en una sola llamada con `forecast_days=1`, amanecer/atardecer incluidos | Plan gratis solo para uso no comercial; atribución CC BY 4.0 obligatoria; sin SLA | **Elegida** |
+| OpenWeatherMap One Call 3.0 / v4 | Uso comercial permitido (ODbL), 1 000 llamadas/día gratis | 3.0 en retirada; API key expuesta; horas pasadas por llamadas aparte | Descartada |
+| WeatherAPI.com | Plan gratis amplio (100 000 llamadas/mes) | API key expuesta sin backend | Reserva (si el proyecto pasa a ser comercial) |
+| MET Norway (Yr) | Gratis, sin key | Pronóstico desde la hora actual (sin horas pasadas), exige User-Agent/Origin | Descartada |
+| Scraping de weather.com | — | Frágil y contrario a los términos del servicio | Descartada |
+
+#### Decisión
+Usar **Open-Meteo** (`https://api.open-meteo.com/v1/forecast`, °C, `timezone=auto`), aislado en un único archivo (`apps/web/src/features/weather/api/forecast.ts`) que entrega un modelo propio (`WeatherDay`). Cambiar de proveedor implica reescribir solo ese archivo.
+
+#### Consecuencias
+**Positivas:**
+- Sin llaves ni backend; una llamada cubre las tarjetas de condiciones actuales y el gráfico del día.
+- Los tiempos se manejan como "hora de pared" del lugar (`utc_offset_seconds`), por lo que el gráfico es correcto aunque el navegador esté en otra zona horaria.
+
+**Negativas / Riesgos:**
+- **Legal:** el plan gratis exige uso no comercial (proyecto personal / portafolio, sin suscripciones ni publicidad) y atribución CC BY 4.0 con enlace visible junto a los datos (incluida en la página Clima). Si el proyecto pasa a ser comercial, se debe contratar un plan de pago o cambiar de proveedor.
+- Sin garantía de disponibilidad; la UI muestra un estado de error con botón "Reintentar".
+- Este ADR reemplaza a ADR-012; la caché en Firebase `/weather_cache` y `WeatherCache` quedan sin uso mientras se use Open-Meteo directo desde el navegador (React Query: `staleTime` 15 min, refetch cada 30 min).
 
 ## Plantilla rápida para nuevo ADR
 

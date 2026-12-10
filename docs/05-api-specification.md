@@ -32,7 +32,7 @@ Define la **interfaz contractual** entre firmware (device), frontend (dashboard)
 | **Staging** | `solar-mon-staging` | `https://solar-mon-staging-default-rtdb.firebaseio.com` | `https://solar-mon-staging.web.app` |
 | **Producción** | `solar-mon-prod` | `https://solar-mon-prod-default-rtdb.firebaseio.com` | `https://solar-mon.web.app` |
 
-**Weather API:** `https://api.openweathermap.org/data/3.0/onecall` (OpenWeatherMap One Call 3.0)
+**Weather API:** `https://api.open-meteo.com/v1/forecast` (Open-Meteo, ADR-017; reemplaza a OpenWeatherMap One Call 3.0 del ADR-012). Los detalles de OpenWeatherMap más abajo quedan como referencia histórica.
 
 ---
 

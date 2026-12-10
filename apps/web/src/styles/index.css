@@ -602,6 +602,52 @@
     @apply mt-0.5 text-xs text-neutral-500;
   }
 
+  /* Franja de previsión por hora (clima) */
+  .forecast-wrap {
+    @apply relative;
+  }
+
+  .forecast-scroller {
+    @apply overflow-x-auto overflow-y-hidden rounded-xl border border-neutral-200 bg-neutral-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+    scrollbar-width: none;
+  }
+
+  .forecast-scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  .forecast-column {
+    @apply flex shrink-0 flex-col items-center gap-2 pt-4;
+  }
+
+  .forecast-time {
+    @apply text-xs font-medium text-neutral-700;
+  }
+
+  .forecast-time-past {
+    @apply text-neutral-400;
+  }
+
+  .forecast-time-now {
+    @apply font-semibold text-neutral-900;
+  }
+
+  .forecast-icon {
+    @apply h-7 w-7;
+  }
+
+  .forecast-sun-label {
+    @apply h-4 whitespace-nowrap text-[10px] font-semibold leading-4 tracking-tight;
+  }
+
+  .forecast-now {
+    @apply absolute inset-y-2 rounded-2xl bg-white shadow-3 ring-1 ring-neutral-100;
+  }
+
+  .forecast-arrow {
+    @apply absolute top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 shadow-2 hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+  }
+
   .tarjeta-volando {
     position: fixed;
     z-index: 50;
