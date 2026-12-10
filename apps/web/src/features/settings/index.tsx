@@ -1,4 +1,5 @@
 import { PageHeader } from '@/shared/components/layout';
+import { SkySimulatorCard } from '@/features/sky';
 import { SettingsIcon, User, Shield, Bell } from 'lucide-react';
 
 export function SettingsPage() {
@@ -26,7 +27,7 @@ export function SettingsPage() {
           </div>
         </nav>
 
-        <div className="settings-content-col">
+        <div className="settings-content-col space-y-4">
           <div className="metric-card">
             <h3 className="section-title">Configuración General</h3>
             <div className="form-stack">
@@ -55,6 +56,7 @@ export function SettingsPage() {
               </div>
             </div>
           </div>
+          {import.meta.env.DEV && <SkySimulatorCard />}
         </div>
       </div>
     </div>

@@ -2,6 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Cielo ambiental (features/sky): colores registrados para poder animarlos con `transition`.
+   El SkyProvider los actualiza en :root según la hora; `.content-panel` los consume. */
+@property --sky-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3f8fdc;
+}
+
+@property --sky-mid {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #7fc0f0;
+}
+
+@property --sky-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #cfe9fa;
+}
+
+@property --sky-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #171717;
+}
+
+@property --sky-ink-muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #404040;
+}
+
+:root {
+  --sky-transition: 0s;
+  transition:
+    --sky-top var(--sky-transition) linear,
+    --sky-mid var(--sky-transition) linear,
+    --sky-bottom var(--sky-transition) linear,
+    --sky-ink var(--sky-transition) linear,
+    --sky-ink-muted var(--sky-transition) linear;
+}
+
 @layer base {
   :root {
     --color-primary: #2563eb;
@@ -143,7 +185,7 @@
   }
 
   .loading-message {
-    @apply text-neutral-600;
+    color: var(--sky-ink-muted);
   }
 
   .error-message {
@@ -191,7 +233,8 @@
   }
 
   .empty-state {
-    @apply flex flex-col items-center justify-center py-20 text-neutral-500;
+    @apply flex flex-col items-center justify-center py-20;
+    color: var(--sky-ink-muted);
   }
 
   .toast-container {
@@ -207,11 +250,13 @@
   }
 
   .page-title {
-    @apply text-2xl font-bold text-neutral-900;
+    @apply text-2xl font-bold;
+    color: var(--sky-ink);
   }
 
   .page-subtitle {
-    @apply text-neutral-600 mt-1;
+    @apply mt-1;
+    color: var(--sky-ink-muted);
   }
 
   .stat-card {
@@ -259,11 +304,13 @@
   }
 
   .empty-state-title {
-    @apply text-lg font-medium text-neutral-900;
+    @apply text-lg font-medium;
+    color: var(--sky-ink);
   }
 
   .empty-state-description {
-    @apply text-neutral-500 mt-2 max-w-sm text-center;
+    @apply mt-2 max-w-sm text-center;
+    color: var(--sky-ink-muted);
   }
 
   .empty-state-action {
@@ -275,7 +322,21 @@
   }
 
   .content-panel {
-    @apply glass-panel rounded-xl p-6;
+    @apply rounded-xl border border-white/30 p-6;
+    background-image: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bottom) 100%);
+  }
+
+  /* Burbuja del clima (features/sky): flota sobre toda la app y se pega al borde más cercano */
+  .sky-bubble {
+    @apply fixed z-[45] flex cursor-grab touch-none select-none items-center justify-center rounded-full bg-white/85 shadow-4 ring-1 ring-black/5 backdrop-blur focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+    transition:
+      left 0.25s ease,
+      top 0.25s ease;
+  }
+
+  .sky-bubble-dragging {
+    @apply cursor-grabbing;
+    transition: none;
   }
 
   .card-title {
@@ -691,5 +752,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Decisión (ADR-018): el cielo ambiental se anima aunque el sistema pida reducir movimiento.
+     El cambio es muy lento y de bajo contraste, y es parte de la identidad visual. */
+  :root {
+    transition-duration: var(--sky-transition) !important;
   }
 }

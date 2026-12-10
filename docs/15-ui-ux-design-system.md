@@ -229,6 +229,19 @@ Define el **lenguaje visual y componentes reutilizables** para coherencia, veloc
 
 ---
 
+### 4.6 Cielo ambiental y burbuja del clima
+
+**Objetivo:** el `content-panel` simula el cielo según la hora y una burbuja flotante muestra el ícono del clima actual. Es decorativo; el contenido (tarjetas blancas) no depende de él. Código en `apps/web/src/features/sky/`.
+
+1. **Fondo por hora:** `SkyProvider` (montado en `App.tsx`, fuera del router) calcula la hora del lugar y escribe `--sky-top`, `--sky-mid`, `--sky-bottom`, `--sky-ink` y `--sky-ink-muted` en `:root`. `.content-panel` los consume en un `linear-gradient(180deg, …)`. Las variables están registradas con `@property` (`<color>`), por lo que cambian con `transition` (8 s por avance del reloj, 1,2 s al simular, 0 s en el primer pintado).
+2. **Paleta:** `computeSky()` interpola entre noche → alba → amanecer → mañana → día → tarde → atardecer → ocaso → noche, anclada al amanecer y atardecer reales del pronóstico. Sin pronóstico usa `approximateSolarTimes()` (ecuación solar NOAA para la ubicación) y, si tampoco es calculable, 06:30 / 19:30.
+3. **Legibilidad:** solo el texto que va directo sobre el panel (`.page-title`, `.page-subtitle`, `.empty-state*`, `.loading-message`) usa `--sky-ink*`, que pasa a claro cuando el cielo es oscuro. Las tarjetas (`metric-card`, `analysis-card`) siguen blancas con su texto normal.
+4. **Burbuja:** `SkyBubble` es un `fixed` sobre toda la app (`z-[45]`), con solo el ícono de `describeWeather()`. Se arrastra libremente y, al soltarla, se pega al borde más cercano; su posición se guarda en `localStorage` (`solar.sky-bubble`) como fracción del recorrido, por lo que se adapta al redimensionar. Teclado: flechas la llevan al borde correspondiente. El nombre accesible (`aria-label`) incluye la condición. Sin pronóstico, se oculta.
+5. **Movimiento reducido (excepción documentada):** la regla global de `prefers-reduced-motion` no aplica a la transición del cielo (ver ADR-018). Todo lo demás sigue respetándola, incluido el deslizamiento de la burbuja.
+6. **Simulador:** en Configuración, solo en desarrollo (`import.meta.env.DEV`), `SkySimulatorCard` fuerza hora y clima para revisar todos los estados.
+
+---
+
 ## 5. Accesibilidad (A11y) - Checklist Obligatorio
 
 | Criterio (WCAG 2.1 AA) | Implementación | Test |

@@ -461,6 +461,38 @@ Usar **Open-Meteo** (`https://api.open-meteo.com/v1/forecast`, °C, `timezone=au
 - Sin garantía de disponibilidad; la UI muestra un estado de error con botón "Reintentar".
 - Este ADR reemplaza a ADR-012; la caché en Firebase `/weather_cache` y `WeatherCache` quedan sin uso mientras se use Open-Meteo directo desde el navegador (React Query: `staleTime` 15 min, refetch cada 30 min).
 
+---
+
+### ADR-018: Cielo ambiental animado y excepción a `prefers-reduced-motion`
+
+**Fecha:** 2026-12-10
+**Estado:** Accepted
+**Decisores:** Matías Biem (Tech Lead)
+
+#### Contexto y problema
+Se quiere que el `content-panel` simule el cielo según la hora (con una burbuja flotante del clima) para dar identidad visual. El degradado debe cambiar lentamente y verse igual en todas las páginas, sin reiniciarse al navegar.
+
+#### Alternativas consideradas
+| Opción | Pros | Contras | Veredicto |
+|--------|------|---------|-----------|
+| Variables CSS registradas con `@property` + `transition`, actualizadas por un provider a nivel de app | Transición suave nativa, sin JS por frame, un solo estado compartido | Requiere navegadores con `@property` (Chrome 85+, Safari 16.4+, Firefox 128+) | **Elegida** |
+| Dos capas con crossfade de opacidad | Compatible con navegadores antiguos | Doble repintado y más DOM | Descartada |
+| Animar el gradiente con JS por frame | Control total | Costo de CPU/batería continuo | Descartada |
+
+#### Decisión
+Usar variables `@property` en `:root` (colores del cielo y tinta del texto) actualizadas por `SkyProvider` cada minuto, con la paleta calculada por `computeSky()` anclada al amanecer/atardecer reales. Las tarjetas se mantienen blancas; solo los títulos directos sobre el panel cambian de tinta según la luminancia del cielo.
+
+**Excepción a `prefers-reduced-motion`:** por decisión del Tech Lead, la transición del cielo se anima aunque el sistema pida reducir movimiento (regla `:root { transition-duration: var(--sky-transition) !important }` dentro de la media query). El resto de animaciones del proyecto sigue respetando la preferencia.
+
+#### Consecuencias
+**Positivas:**
+- Fondo coherente con la hora real y sin parpadeos al cambiar de página.
+- Costo mínimo: un cambio de variables por minuto; la transición la resuelve el navegador.
+
+**Negativas / Riesgos:**
+- La excepción a `prefers-reduced-motion` se aparta de WCAG 2.1 AA 2.3.3 (nivel AAA) para usuarios sensibles al movimiento. Se mitiga porque el cambio es muy lento (cada minuto, 8 s de transición), de bajo contraste y sin desplazamiento de elementos. Si hubiera quejas, basta quitar la regla de `index.css` para volver al comportamiento estándar.
+- Con una paleta oscura de noche, el contraste del texto depende de la tinta dinámica (`--sky-ink`); cualquier texto nuevo directo sobre el panel debe usarla.
+
 ## Plantilla rápida para nuevo ADR
 
 ```markdown
