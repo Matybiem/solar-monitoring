@@ -448,7 +448,16 @@
   }
 
   .weather-icon {
-    @apply w-8 h-8 text-neutral-400 mt-2;
+    @apply w-14 h-14 text-neutral-400 mt-2;
+  }
+
+  .weather-summary-card {
+    @apply grid items-center gap-4;
+    grid-template-columns: 1fr auto;
+  }
+
+  .weather-summary-card .weather-icon {
+    @apply mt-0;
   }
 
   .error-title {

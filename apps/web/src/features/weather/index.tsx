@@ -19,9 +19,11 @@ function SummaryCard({
   loading: boolean;
 }) {
   return (
-    <div className="metric-card">
-      <h3 className="weather-title">{title}</h3>
-      {loading ? <Skeleton className="h-9 w-24" /> : <div className="weather-value">{value}</div>}
+    <div className="metric-card weather-summary-card">
+      <div>
+        <h3 className="weather-title">{title}</h3>
+        {loading ? <Skeleton className="h-9 w-24" /> : <div className="weather-value">{value}</div>}
+      </div>
       <Icon className="weather-icon" aria-hidden="true" />
     </div>
   );
