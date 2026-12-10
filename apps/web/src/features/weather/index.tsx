@@ -37,7 +37,7 @@ export function WeatherPage() {
 
   return (
     <div>
-      <PageHeader title="Información Meteorológica" subtitle="Datos climáticos para análisis de generación solar" />
+      <PageHeader title="Información Meteorológica Comuna de Pedro Aguirre Cerda" />
 
       <div className="weather-grid">
         <SummaryCard
