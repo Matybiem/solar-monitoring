@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
 import { downsampleMinMax } from '@/shared/lib';
@@ -15,6 +15,7 @@ interface BatteryChartProps {
   endMs: number;
   /** Si se muestran los puntos de datos en las líneas */
   showDots?: boolean;
+  fillHeight?: boolean;
   /** Si se provee, el scroll horizontal se sincroniza con las demás gráficas registradas */
   registerScroller?: RegisterScroller;
 }
@@ -26,7 +27,7 @@ const X_AXIS_HEIGHT = 30;
 const VOLTAGE_AXIS_WIDTH = 58;
 const CURRENT_AXIS_WIDTH = 64;
 
-export function BatteryChart({ deviceId, startMs, endMs, showDots = false, registerScroller }: BatteryChartProps) {
+export function BatteryChart({ deviceId, startMs, endMs, showDots = false, fillHeight = false, registerScroller }: BatteryChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
@@ -80,12 +81,11 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false, regis
   }
 
   return (
-    <div style={{ display: 'flex', width: '100%' }}>
+    <div style={{ display: 'flex', width: '100%', flex: '1 1 auto', minHeight: CHART_HEIGHT }}>
       {/* Eje Y izquierdo fijo: Voltaje */}
-      <div style={{ flexShrink: 0 }}>
+      <div style={{ flexShrink: 0, height: fillHeight ? '100%' : CHART_HEIGHT, minHeight: CHART_HEIGHT }}>
+        <ResponsiveContainer width={VOLTAGE_AXIS_WIDTH} height={fillHeight ? '100%' : CHART_HEIGHT}>
         <LineChart
-          width={VOLTAGE_AXIS_WIDTH}
-          height={CHART_HEIGHT}
           data={chartDataWithCurrent}
           margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: X_AXIS_HEIGHT }}
         >
@@ -104,14 +104,15 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false, regis
             isAnimationActive={false}
           />
         </LineChart>
+        </ResponsiveContainer>
       </div>
 
       {/* Área central desplazable (eje X) */}
-      <div ref={setScrollEl} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+      <div ref={setScrollEl} style={{ overflowX: 'auto', flex: 1, minWidth: 0, height: fillHeight ? '100%' : CHART_HEIGHT, minHeight: CHART_HEIGHT }}>
+        <div style={{ width: LINE_CHART_WIDTH, height: fillHeight ? '100%' : CHART_HEIGHT, minHeight: CHART_HEIGHT }}>
+        <ResponsiveContainer width="100%" height={fillHeight ? '100%' : CHART_HEIGHT}>
         <LineChart
           data={chartDataWithCurrent}
-          width={LINE_CHART_WIDTH}
-          height={CHART_HEIGHT}
           margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: 0 }}
         >
           <CartesianGrid strokeDasharray="3 3" />
@@ -146,13 +147,14 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false, regis
             isAnimationActive={false}
           />
         </LineChart>
+        </ResponsiveContainer>
+        </div>
       </div>
 
       {/* Eje Y derecho fijo: Corriente */}
-      <div style={{ flexShrink: 0 }}>
+      <div style={{ flexShrink: 0, height: fillHeight ? '100%' : CHART_HEIGHT, minHeight: CHART_HEIGHT }}>
+        <ResponsiveContainer width={CURRENT_AXIS_WIDTH} height={fillHeight ? '100%' : CHART_HEIGHT}>
         <LineChart
-          width={CURRENT_AXIS_WIDTH}
-          height={CHART_HEIGHT}
           data={chartDataWithCurrent}
           margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: X_AXIS_HEIGHT }}
         >
@@ -172,6 +174,7 @@ export function BatteryChart({ deviceId, startMs, endMs, showDots = false, regis
             isAnimationActive={false}
           />
         </LineChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );

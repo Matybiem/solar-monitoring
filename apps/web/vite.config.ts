@@ -27,11 +27,29 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', '@tanstack/react-query'],
-          firebase: ['firebase/app', 'firebase/database', 'firebase/auth'],
-          charts: ['recharts'],
-          ui: ['clsx', 'tailwind-merge', 'lucide-react']
+        // Función (no objeto) para forzar `scheduler` dentro de `vendor`:
+        // con la forma objeto, Rollup asignaba `scheduler` al chunk `charts`
+        // (recharts usa react-dom vía Portal) y se creaba el ciclo
+        // vendor → charts → ui → vendor, que dejaba React sin inicializar
+        // en el chunk `ui` (crash: Cannot read properties of undefined (reading 'forwardRef')).
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            /node_modules[/\\](react|react-dom|scheduler)[/\\]/.test(id) ||
+            id.includes('@tanstack/react-query')
+          ) {
+            return 'vendor';
+          }
+          if (/node_modules[/\\](recharts|react-smooth|react-is)[/\\]/.test(id)) {
+            return 'charts';
+          }
+          if (id.includes('firebase') || id.includes('@firebase')) {
+            return 'firebase';
+          }
+          if (/node_modules[/\\](lucide-react|clsx|tailwind-merge)[/\\]/.test(id)) {
+            return 'ui';
+          }
+          return undefined;
         }
       }
     }

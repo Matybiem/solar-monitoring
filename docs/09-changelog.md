@@ -79,6 +79,8 @@ Historial cronológico de cambios notables para **usuarios y desarrolladores**. 
 - Dashboard: `useTelemetry` ahora aplana la estructura anidada de Firebase (`telemetry/<epoch>/<push-id>/fields`) y calcula `isOnline` desde la frescura del timestamp con timeout de 60 s.
 - INA219: escritura explícita del registro CONFIG (0x399F) en `ina219_init()` para forzar modo continuo y evitar Power-Down en módulos clon (lecturas de 0V).
 - Adquisición: propagación de errores en `acquisition_read_all()` para que fallos de sensor no queden ocultos y salten `ESP_ERROR_CHECK` en `main.c`.
+- **Build de producción en blanco (`forwardRef` undefined):** el ciclo de chunks `vendor → charts → ui → vendor` dejaba React sin inicializar al ejecutarse `lucide-react`. Causa: `manualChunks` en forma de objeto asignaba `scheduler` (dependencia de `react-dom`, usado por Recharts vía Portal) al chunk `charts`. Se reemplazó por una función que fuerza `scheduler` (+ `react`/`react-dom`/`@tanstack/react-query`) en `vendor` (`apps/web/vite.config.ts`).
+- **Gráficos del Dashboard no se estiraban al fondo del panel:** la cadena `min-h-screen → flex-1 → h-full` pierde definiteness y el `%` se resolvía como `auto` (card de 370px, SVG fijo en 300px). Ahora `.content-panel` es `flex flex-col`, la raíz del dashboard crece con `flex-[1_0_auto]` (sin recortar en pantallas bajas) y los 4 gráficos aceptan `fillHeight`: en modo "Ver Uno" el `ResponsiveContainer` usa `height="100%"` de la cadena flex definida; en modo "Ver Todos" se mantiene el alto fijo de 300px (con `100%` en altura indefinida, Recharts entraba en loop de medición y el primer gráfico se estiraba a ~823px).
 
 ### Security
 - 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format } from 'date-fns';
 import { useHistoricalData } from '@/features/dashboard/hooks/useHistoricalData';
 import { downsampleMinMax } from '@/shared/lib';
@@ -15,6 +15,7 @@ interface WifiChartProps {
   endMs: number;
   /** Si se muestran los puntos de datos en la línea */
   showDots?: boolean;
+  fillHeight?: boolean;
   /** Si se provee, el scroll horizontal se sincroniza con las demás gráficas registradas */
   registerScroller?: RegisterScroller;
 }
@@ -27,7 +28,7 @@ const Y_AXIS_WIDTH = 70;
 // Rango válido de RSSI según docs/04-data-model.md (-120 a -30 dBm)
 const RSSI_DOMAIN: [number, number] = [-100, -30];
 
-export function WifiChart({ deviceId, startMs, endMs, showDots = false, registerScroller }: WifiChartProps) {
+export function WifiChart({ deviceId, startMs, endMs, showDots = false, fillHeight = false, registerScroller }: WifiChartProps) {
   const { data: fetchedData, isLoading, isError } = useHistoricalData({
     deviceId,
     startMs,
@@ -72,12 +73,11 @@ export function WifiChart({ deviceId, startMs, endMs, showDots = false, register
   }
 
   return (
-    <div style={{ display: 'flex', width: '100%' }}>
+    <div style={{ display: 'flex', width: '100%', flex: '1 1 auto', minHeight: CHART_HEIGHT }}>
       {/* Eje Y fijo (no se desplaza) */}
-      <div style={{ flexShrink: 0 }}>
+      <div style={{ flexShrink: 0, height: fillHeight ? '100%' : CHART_HEIGHT, minHeight: CHART_HEIGHT }}>
+        <ResponsiveContainer width={Y_AXIS_WIDTH} height={fillHeight ? '100%' : CHART_HEIGHT}>
         <LineChart
-          width={Y_AXIS_WIDTH}
-          height={CHART_HEIGHT}
           data={chartDataRssi}
           margin={{ top: MARGIN_TOP, right: 0, left: 0, bottom: X_AXIS_HEIGHT }}
         >
@@ -96,14 +96,15 @@ export function WifiChart({ deviceId, startMs, endMs, showDots = false, register
             isAnimationActive={false}
           />
         </LineChart>
+        </ResponsiveContainer>
       </div>
 
       {/* Área desplazable horizontalmente (eje X) */}
-      <div ref={setScrollEl} style={{ overflowX: 'auto', flex: 1, minWidth: 0 }}>
+      <div ref={setScrollEl} style={{ overflowX: 'auto', flex: 1, minWidth: 0, height: fillHeight ? '100%' : CHART_HEIGHT, minHeight: CHART_HEIGHT }}>
+        <div style={{ width: LINE_CHART_WIDTH, height: fillHeight ? '100%' : CHART_HEIGHT, minHeight: CHART_HEIGHT }}>
+        <ResponsiveContainer width="100%" height={fillHeight ? '100%' : CHART_HEIGHT}>
         <LineChart
           data={chartDataRssi}
-          width={LINE_CHART_WIDTH}
-          height={CHART_HEIGHT}
           margin={{ top: MARGIN_TOP, right: 30, left: 0, bottom: 0 }}
         >
           <CartesianGrid strokeDasharray="3 3" />
@@ -130,6 +131,8 @@ export function WifiChart({ deviceId, startMs, endMs, showDots = false, register
             isAnimationActive={false}
           />
         </LineChart>
+        </ResponsiveContainer>
+        </div>
       </div>
     </div>
   );

@@ -124,7 +124,7 @@ export function DashboardPage() {
   );
 
   return (
-    <div className="relative">
+    <div className="relative flex flex-[1_0_auto] flex-col">
       <button
         type="button"
         className="view-toggle"
@@ -138,7 +138,7 @@ export function DashboardPage() {
       </button>
 
       {/* content-panel: 2 filas */}
-      <div className="grid grid-rows-[auto_1fr] gap-y-1 h-full">
+      <div className={`grid ${apilado ? 'grid-rows-[minmax(0,1fr)]' : 'grid-rows-[auto_minmax(0,1fr)]'} gap-y-1 flex-1 min-h-0`}>
         {/* Fila 1: stat-cards (4 tarjetas resumen) — se oculta cuando están apiladas */}
         {!apilado && (
           <div ref={filaRef} className="stat-grid">
@@ -152,7 +152,7 @@ export function DashboardPage() {
             gráfico se expande recién cuando termina la animación. */}
         <div className={`grid ${apilado || volando ? 'grid-cols-[minmax(0,2.5fr)_minmax(0,0.5fr)]' : 'grid-cols-[minmax(0,1fr)]'} gap-6 h-full min-h-0`}>
           {/* Columna 1 (2fr): Gráficas */}
-          <div className="grid grid-rows-auto gap-4 min-w-0">
+          <div className={`grid ${modoVisible === 'all' ? 'grid-rows-auto' : 'grid-rows-[minmax(0,1fr)]'} gap-4 min-w-0 min-h-0`}>
             {modoVisible === 'all' ? (
               <>
                 <div className="metric-card">
@@ -217,7 +217,7 @@ export function DashboardPage() {
                 </div>
               </>
             ) : (
-              <div className="metric-card">
+              <div className="metric-card flex min-h-0 flex-col">
                 <div className="stat-card-header">
                   <span className="card-title-inline">
                     {selectedMetric === 'solar'
@@ -239,13 +239,13 @@ export function DashboardPage() {
                   <span className="card-window-label">({format(new Date(startMs), 'dd/MM')} - {format(new Date(endMs), 'dd/MM')})</span>
                 </div>
                 {selectedMetric === 'solar' ? (
-                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                  <SolarChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} fillHeight />
                 ) : selectedMetric === 'battery' ? (
-                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                  <BatteryChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} fillHeight />
                 ) : selectedMetric === 'wifi' ? (
-                  <WifiChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                  <WifiChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} fillHeight />
                 ) : (
-                  <DeviceStatusChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} />
+                  <DeviceStatusChart deviceId={telemetry.deviceId} startMs={startMs} endMs={endMs} showDots={showPoints} fillHeight />
                 )}
               </div>
             )}

@@ -39,7 +39,7 @@ export function WeatherPage() {
 
   return (
     <div>
-      <PageHeader title="Información Meteorológica Comuna de Pedro Aguirre Cerda" />
+      <PageHeader title="Información Meteorológica Comuna de Pedro Aguirre Cerda en vivo" />
 
       <div className="weather-grid">
         <SummaryCard
