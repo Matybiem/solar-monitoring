@@ -10,7 +10,7 @@ interface HourlyForecastChartProps {
 }
 
 const COLUMN_WIDTH = 68;
-const CHART_HEIGHT = 150;
+const MIN_CHART_HEIGHT = 150;
 const LABEL_SPACE = 34; // espacio sobre la curva para la temperatura
 const BOTTOM_SPACE = 30; // espacio bajo la curva para la probabilidad de lluvia
 const MIN_TEMP_RANGE = 4; // evita aplanar la curva en días de temperatura casi constante
@@ -70,6 +70,8 @@ function ColumnHeader({ column }: { column: TimelineColumn }) {
 export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
   const { columns, nowIndex } = timeline;
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [chartHeight, setChartHeight] = useState(MIN_CHART_HEIGHT);
   const hasCentered = useRef(false);
   const gradientId = `forecast-gradient-${useId().replace(/:/g, '')}`;
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -85,7 +87,7 @@ export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
       min = mid - MIN_TEMP_RANGE / 2;
       max = mid + MIN_TEMP_RANGE / 2;
     }
-    const plotHeight = CHART_HEIGHT - LABEL_SPACE - BOTTOM_SPACE;
+    const plotHeight = chartHeight - LABEL_SPACE - BOTTOM_SPACE;
     const pts: Point[] = columns.map((c, i) => ({
       x: i * COLUMN_WIDTH + COLUMN_WIDTH / 2,
       y: LABEL_SPACE + (1 - (c.temp - min) / (max - min)) * plotHeight,
@@ -93,11 +95,11 @@ export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
     const line = monotonePath(pts);
     const first = pts[0];
     const last = pts[pts.length - 1];
-    const area = first && last ? `${line}L${last.x},${CHART_HEIGHT}L${first.x},${CHART_HEIGHT}Z` : '';
+    const area = first && last ? `${line}L${last.x},${chartHeight}L${first.x},${chartHeight}Z` : '';
     const split =
       nowIndex >= 0 ? nowIndex * COLUMN_WIDTH + COLUMN_WIDTH / 2 : columns[0]?.isPast ? width : 0;
     return { points: pts, linePath: line, areaPath: area, splitX: split };
-  }, [columns, nowIndex, width]);
+  }, [chartHeight, columns, nowIndex, width]);
 
   const updateEdges = useCallback(() => {
     const el = scrollerRef.current;
@@ -123,6 +125,17 @@ export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
     return () => window.removeEventListener('resize', updateEdges);
   }, [updateEdges]);
 
+  useLayoutEffect(() => {
+    const el = plotRef.current;
+    if (!el) return;
+    const update = () => setChartHeight(Math.max(MIN_CHART_HEIGHT, el.clientHeight));
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const scrollByPage = (direction: 1 | -1) => {
     const el = scrollerRef.current;
     if (!el) return;
@@ -133,7 +146,7 @@ export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
   };
 
   return (
-    <div className="forecast-wrap">
+    <div className="forecast-wrap flex min-h-0 flex-1 flex-col">
       {edges.left && (
         <button type="button" className="forecast-arrow left-3" onClick={() => scrollByPage(-1)} aria-label="Horas anteriores">
           <ChevronLeft className="h-5 w-5" />
@@ -147,13 +160,13 @@ export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
 
       <div
         ref={scrollerRef}
-        className="forecast-scroller"
+        className="forecast-scroller flex min-h-0 flex-1 flex-col"
         onScroll={updateEdges}
         role="region"
         aria-label="Previsión de temperatura por hora, de 00:00 a 23:59"
         tabIndex={0}
       >
-        <div className="relative" style={{ width }}>
+        <div className="relative flex min-h-0 flex-1 flex-col" style={{ width }}>
           {nowIndex >= 0 && (
             <div className="forecast-now" style={{ left: nowIndex * COLUMN_WIDTH + 2, width: COLUMN_WIDTH - 4 }} />
           )}
@@ -164,11 +177,12 @@ export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
             ))}
           </div>
 
+          <div ref={plotRef} className="relative min-h-[150px] flex-1">
           <svg
-            className="relative block"
+            className="absolute left-0 top-0 block"
             width={width}
-            height={CHART_HEIGHT}
-            viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
+            height={chartHeight}
+            viewBox={`0 0 ${width} ${chartHeight}`}
             aria-hidden="true"
           >
             <defs>
@@ -182,10 +196,10 @@ export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
                 ))}
               </linearGradient>
               <clipPath id={`${gradientId}-past`}>
-                <rect x={0} y={0} width={splitX} height={CHART_HEIGHT} />
+                <rect x={0} y={0} width={splitX} height={chartHeight} />
               </clipPath>
               <clipPath id={`${gradientId}-future`}>
-                <rect x={splitX} y={0} width={Math.max(0, width - splitX)} height={CHART_HEIGHT} />
+                <rect x={splitX} y={0} width={Math.max(0, width - splitX)} height={chartHeight} />
               </clipPath>
             </defs>
 
@@ -247,6 +261,7 @@ export function HourlyForecastChart({ timeline }: HourlyForecastChartProps) {
               );
             })}
           </svg>
+          </div>
         </div>
       </div>
     </div>

@@ -38,7 +38,7 @@ export function WeatherPage() {
   const current = data?.current;
 
   return (
-    <div>
+    <div className="flex flex-[1_0_auto] flex-col">
       <PageHeader title="Información Meteorológica Comuna de Pedro Aguirre Cerda en vivo" />
 
       <div className="weather-grid">
@@ -68,7 +68,7 @@ export function WeatherPage() {
         />
       </div>
 
-      <section className="metric-card mt-6">
+      <section className="metric-card mt-6 flex min-h-0 flex-1 flex-col">
         <div className="mb-4">
           <h2 className="card-title-inline text-lg">Previsión de hoy</h2>
           <p className="mt-1 text-sm text-neutral-600">
