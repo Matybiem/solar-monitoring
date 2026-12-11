@@ -81,7 +81,7 @@
   }
 
   .app-main {
-    @apply flex-1 w-full mx-auto px-1 py-1;
+    @apply flex flex-1 flex-col w-full mx-auto px-1 py-1;
   }
 
   .app-nav {
@@ -246,7 +246,7 @@
   }
 
   .page-stack {
-    @apply space-y-6;
+    @apply flex flex-1 flex-col space-y-6;
   }
 
   .page-title {
@@ -322,7 +322,7 @@
   }
 
   .content-panel {
-    @apply rounded-xl border border-white/30 p-6;
+    @apply flex-1 rounded-xl border border-white/30 p-6;
     background-image: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bottom) 100%);
   }
 
