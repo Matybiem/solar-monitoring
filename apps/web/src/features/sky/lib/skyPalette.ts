@@ -16,9 +16,10 @@ interface Palette {
 }
 
 const NIGHT: Palette = { top: '#070b1f', mid: '#121a45', bottom: '#1f2a63' };
-const PREDAWN: Palette = { top: '#1b2150', mid: '#4a4a8a', bottom: '#8b6f9e' };
-const DAWN: Palette = { top: '#3d4a8f', mid: '#d9778f', bottom: '#ffb877' };
-const MORNING: Palette = { top: '#5aa0e0', mid: '#9ccbf0', bottom: '#f6e7c6' };
+const NIGHT_INVERTED: Palette = { top: '#1f2a63', mid: '#121a45', bottom: '#070b1f' };
+const PREDAWN_INVERTED: Palette = { top: '#8b6f9e', mid: '#4a4a8a', bottom: '#1b2150' };
+const DAWN: Palette = { top: '#ffb877', mid: '#d9778f', bottom: '#3d4a8f' };
+const MORNING: Palette = { top: '#f6e7c6', mid: '#9ccbf0', bottom: '#5aa0e0' };
 const DAY: Palette = { top: '#3f8fdc', mid: '#7fc0f0', bottom: '#cfe9fa' };
 const AFTERNOON: Palette = { top: '#4c98de', mid: '#93c8ef', bottom: '#f3e2b8' };
 const GOLDEN: Palette = { top: '#4f7fc4', mid: '#e6b88a', bottom: '#ffd08a' };
@@ -26,6 +27,7 @@ const SUNSET: Palette = { top: '#3e4a99', mid: '#d9606f', bottom: '#ff9a5c' };
 const DUSK: Palette = { top: '#1c2352', mid: '#5a4a8c', bottom: '#c06a78' };
 
 const DAY_MINUTES = 1440;
+const INVERSION_MINUTE = 3 * 60;
 const INK_DARK = '#171717';
 const INK_DARK_MUTED = '#404040';
 const INK_LIGHT = '#f8fafc';
@@ -43,8 +45,9 @@ function buildKeyframes(sunriseMin: number, sunsetMin: number): Keyframe[] {
   const noon = (sunriseMin + sunsetMin) / 2;
   const frames: Keyframe[] = [
     { minute: 0, palette: NIGHT },
-    { minute: sunriseMin - 90, palette: NIGHT },
-    { minute: sunriseMin - 30, palette: PREDAWN },
+    { minute: INVERSION_MINUTE, palette: NIGHT_INVERTED },
+    { minute: sunriseMin - 90, palette: NIGHT_INVERTED },
+    { minute: sunriseMin - 30, palette: PREDAWN_INVERTED },
     { minute: sunriseMin, palette: DAWN },
     { minute: sunriseMin + 60, palette: MORNING },
     { minute: noon, palette: DAY },

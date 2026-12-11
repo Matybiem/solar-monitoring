@@ -7,11 +7,16 @@ const SUNSET = 20 * 60 + 44;
 
 describe('computeSky', () => {
   it('es noche cerrada de madrugada y pasado el ocaso, con texto claro', () => {
-    for (const minute of [0, 120, SUNSET + 120, 1439]) {
+    for (const minute of [0, SUNSET + 120, 1439]) {
       const sky = computeSky(minute, SUNRISE, SUNSET);
       expect(sky.top).toBe('#070b1f');
       expect(sky.ink).toBe('#f8fafc');
     }
+    // Desde las 03:00 la noche va invertida (top/bottom intercambiados), en sintonía con el amanecer invertido
+    const inverted = computeSky(3 * 60, SUNRISE, SUNSET);
+    expect(inverted.top).toBe('#1f2a63');
+    expect(inverted.bottom).toBe('#070b1f');
+    expect(inverted.ink).toBe('#f8fafc');
   });
 
   it('muestra el cielo de mediodía, con texto oscuro, a mitad del día solar', () => {
@@ -21,7 +26,11 @@ describe('computeSky', () => {
   });
 
   it('usa los colores del amanecer y del atardecer en su minuto exacto', () => {
-    expect(computeSky(SUNRISE, SUNRISE, SUNSET).bottom).toBe('#ffb877');
+    expect(computeSky(SUNRISE, SUNRISE, SUNSET).top).toBe('#ffb877');
+    expect(computeSky(SUNRISE, SUNRISE, SUNSET).bottom).toBe('#3d4a8f');
+    // La mañana también va invertida, para que el degradado no se dé vuelta entre el amanecer y el mediodía
+    expect(computeSky(SUNRISE + 60, SUNRISE, SUNSET).top).toBe('#f6e7c6');
+    expect(computeSky(SUNRISE + 60, SUNRISE, SUNSET).bottom).toBe('#5aa0e0');
     expect(computeSky(SUNSET, SUNRISE, SUNSET).bottom).toBe('#ff9a5c');
   });
 
