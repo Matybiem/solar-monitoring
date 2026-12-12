@@ -45,6 +45,7 @@
 - Prefijo de tipo obligatorio: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`.
 - Máximo 72 caracteres en la línea de asunto.
 - Cuerpo opcional con motivación y cambio de comportamiento.
+- **Flujo habitual de commit + push:** inspeccionar antes (`git status --short`, `git branch --show-current`, `git diff --stat`, `git ls-files --others`), verificar con `npx tsc --noEmit` + `npm test` (vitest) en `apps/web` (si surge un bloqueante menor, corregirlo con el cambio mínimo), stagear el changeset de la rama con `git add -A` y pushear a la misma rama; al terminar, el árbol debe quedar limpio y la rama sincronizada con el remoto. Sin cambios pendientes no se crean commits vacíos: se informa y se verifica la sincronía. Detalle paso a paso en la skill `git-safe-feature` (`.agent/skills/git-safe-feature/SKILL.md`, catálogo en `docs/18-skills.md` §2.4).
 
 ---
 
@@ -52,6 +53,7 @@
 
 - Formatoador: `pnpm format` (Prettier configurado en `.vscode/settings.json`).
 - Linter: `pnpm lint` (ESLint + reglas propias).
+  - Nota: hoy el script `lint` de `apps/web` está roto de origen (`--ext .ts,.tsx` incompatible con la config plana de ESLint); es deuda preexistente y no debe confundirse con un fallo del cambio en curso. Mientras tanto, la verificación por commit es `npx tsc --noEmit` + vitest (ver §3) y el `pnpm lint` se exige dentro del chequeo integral `monorepo-check` cuando esté reparado.
 - Typecheck: `pnpm typecheck` (TypeScript strict mode).
 - Nunca commitear secrets ni credenciales de WiFi (`wifi_secrets.h` está en `.gitignore`).
 
